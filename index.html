@@ -45,6 +45,8 @@
 <script src="config.js"></script>
 <script>
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+  // Hero names fly into the left pane (wide screens, motion allowed). Set before first paint so nothing flashes.
+  if (matchMedia('(min-width: 1024px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('fly');
 </script>
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
 <script>
@@ -170,6 +172,32 @@
     96%, 100% { opacity: 0; transform: none; }
   }
   @media (prefers-reduced-motion: reduce) { .am-seal, .am-row { animation: none; } }
+  /* Folio preview: a cover sheet with its Bates stamp. Green is the only accent, used only on the stamp. */
+  .mock { --stamp: 160 84% 28%; --gone: 262 52% 46%; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .mock { --stamp: 160 64% 48%; --gone: 262 80% 74%; } }
+  :root[data-theme=dark] .mock { --stamp: 160 64% 48%; --gone: 262 80% 74%; }
+  .fo-stamp { position: absolute; right: 2cqw; bottom: 1.8cqw; padding: .4cqw .9cqw; background: #fff; font: 600 1.7cqw ui-monospace, SFMono-Regular, Menlo, monospace; color: hsl(var(--stamp)); outline: .2cqw solid hsl(var(--stamp) / .4); animation: seal 6s ease-out infinite; animation-delay: .6s; }
+  /* Husk preview: hidden values in violet, struck through as they are removed. Violet is the only accent, used only on "will be removed". */
+  .hk-row { gap: 1.4cqw; }
+  .hk-key { width: 11cqw; color: hsl(var(--muted-foreground)); }
+  .hk-val { color: hsl(var(--gone)); animation: husk 6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  @keyframes husk {
+    0%, 30% { opacity: 1; text-decoration: none; }
+    46%, 86% { opacity: .35; text-decoration: line-through; }
+    96%, 100% { opacity: 1; text-decoration: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .fo-stamp { animation: none; } .hk-val { animation: none; text-decoration: line-through; opacity: .5; } }
+  /* Hero to left pane: the six names in the hero fly (scroll-driven) into the index under the intro. Transform and opacity only. */
+  .hero-name, .tool-label { display: inline-block; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+  .hero-name { font-size: clamp(1.75rem, 2.6vw, 2.25rem); }
+  .tool-label { font-size: 1rem; }
+  .tool-link { display: block; padding: .4rem 0 .4rem .75rem; border-left: 2px solid transparent; color: hsl(var(--muted-foreground)); }
+  .tool-link:hover, .tool-link.on { color: hsl(var(--foreground)); }
+  .tool-link.on { border-left-color: hsl(var(--primary)); }
+  .fly .tool-link { opacity: 0; }
+  .fly #hero .hero-name { color: transparent; }
+  .fly-name { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; transform-origin: 0 0; white-space: nowrap; will-change: transform, opacity; animation: flyin .5s ease-out .15s both; }
+  @keyframes flyin { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
     .rise { animation: fade .15s ease-out both; }
     @keyframes fade { from { opacity: 0; } }
@@ -200,11 +228,36 @@
 
     <div class="lg:col-span-5 lg:self-center">
       <h1 class="rise text-balance text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl" style="--i:0">Small tools that each do one job.</h1>
-      <p class="rise mt-5 max-w-md text-base leading-relaxed text-muted-foreground" style="--i:1">Pick one, finish the job, close the tab. Nothing to sign up for, nothing to install, and your files stay on your device. Penned fills forms. Sable redacts them. Amber archives them.</p>
+      <p class="rise mt-5 max-w-md text-base leading-relaxed text-muted-foreground" style="--i:1">Pick one, finish the job, close the tab. Nothing to sign up for, nothing to install, and your files stay on your device.</p>
+      <!-- Index of the tools. Hidden labels here are where the hero names land (wide screens only); the active one follows the scroll. -->
+      <nav id="toolNav" aria-label="Tools" class="mt-8 hidden lg:block">
+        <ul>
+          <li><a href="#penned" class="tool-link"><span class="tool-label">Penned</span></a></li>
+          <li><a href="#sable" class="tool-link"><span class="tool-label">Sable</span></a></li>
+          <li><a href="#amber" class="tool-link"><span class="tool-label">Amber</span></a></li>
+          <li><a href="#vigil" class="tool-link"><span class="tool-label">Vigil</span></a></li>
+          <li><a href="#folio" class="tool-link"><span class="tool-label">Folio</span></a></li>
+          <li><a href="#husk" class="tool-link"><span class="tool-label">Husk</span></a></li>
+        </ul>
+      </nav>
     </div>
 
     <div id="cards" class="scroll-smooth space-y-6 lg:col-span-7 lg:h-full lg:scroll-pt-10 lg:overflow-y-auto lg:overscroll-contain lg:py-10 lg:pr-1">
-    <article class="rise overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm" style="--i:2">
+    <!-- Hero: every tool with a one-line hook. Fills the pane on wide screens, then its names fly into the left-pane index as you scroll. -->
+    <section id="hero" aria-label="All tools" class="flex flex-col justify-center">
+      <div id="heroBody">
+        <p class="rise text-sm font-medium text-muted-foreground" style="--i:1">Six tools, one job each</p>
+        <ul class="mt-5 border-b">
+          <li><a href="#penned" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:2"><span class="hero-name">Penned</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Fill in any PDF form and sign it.</span></a></li>
+          <li><a href="#sable" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:3"><span class="hero-name">Sable</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Black out sensitive text for good.</span></a></li>
+          <li><a href="#amber" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:4"><span class="hero-name">Amber</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Turn a PDF into an archive that lasts.</span></a></li>
+          <li><a href="#vigil" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:5"><span class="hero-name">Vigil</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">See every change between two PDFs.</span></a></li>
+          <li><a href="#folio" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:6"><span class="hero-name">Folio</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Merge PDFs into one numbered court bundle.</span></a></li>
+          <li><a href="#husk" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:7"><span class="hero-name">Husk</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Strip the hidden details before you send.</span></a></li>
+        </ul>
+      </div>
+    </section>
+    <article id="penned" class="rise scroll-mt-6 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm" style="--i:2">
       <!-- Real screenshot of the app (a form with two fillable areas). The caret and tick are overlays placed by % of the 1200x750 image. -->
       <div class="relative border-b bg-muted">
         <img src="assets/penned.png" width="1200" height="750" alt="Penned with a PDF open: one text area is highlighted in blue and a checkbox sits below it, with the text settings in the left panel."
@@ -227,7 +280,7 @@
         </a>
       </div>
     </article>
-    <article class="rise overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm" style="--i:3">
+    <article id="sable" class="rise scroll-mt-6 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm" style="--i:3">
       <!-- Drawn preview of the app: the redaction chips on the left, a page on the right. The three boxes start red ("will be removed") and turn black ("burned in") on a loop. Sizes use cqw so it scales like a screenshot. -->
       <div class="mock border-b bg-muted" role="img" aria-label="Sable with a PDF open. Email, name and birth date values are covered by black boxes, and the left panel lists Email, Names and Birth date as chips.">
         <div class="mock-win">
@@ -268,7 +321,7 @@
         </a>
       </div>
     </article>
-    <article class="rise overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm" style="--i:4">
+    <article id="amber" class="rise scroll-mt-6 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm" style="--i:4">
       <!-- Drawn preview of Amber: target choice on the left, the sealed result on the right. -->
       <div class="mock border-b bg-muted" role="img" aria-label="Amber with a converted file. The left panel shows PDF/A-2b selected and a Convert button; the result card says Converted to PDF/A-2b, 7.4 MB to 9.2 MB, with four passed checks.">
         <div class="mock-win">
@@ -308,7 +361,7 @@
         </a>
       </div>
     </article>
-    <article class="rise overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm" style="--i:5">
+    <article id="vigil" class="rise scroll-mt-6 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm" style="--i:5">
       <!-- Drawn preview of Vigil: page list on the left, a page with one changed value boxed on the right. -->
       <div class="mock border-b bg-muted" role="img" aria-label="Vigil comparing two PDFs. The left panel lists pages: page 1 and 2 changed, page 3 unchanged. The page on the right has the fee changed from 1,000 to 10,000, outlined in red.">
         <div class="mock-win">
@@ -342,6 +395,83 @@
         </div>
         <a href="vigil.html" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow transition-[background-color,transform] duration-150 ease-out hover:bg-primary/90 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
           Open Vigil
+        </a>
+      </div>
+    </article>
+    <article id="folio" class="rise scroll-mt-6 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm" style="--i:6">
+      <!-- Drawn preview of Folio: file order on the left, an exhibit cover sheet with its Bates stamp on the right. -->
+      <div class="mock border-b bg-muted" role="img" aria-label="Folio with a bundle ready. The left panel lists Exhibit A Contract, Exhibit B Emails and Exhibit C Invoice, with a Build bundle button. The page on the right is the cover sheet for Exhibit B with the Bates number ABC000004 stamped in the bottom corner.">
+        <div class="mock-win">
+          <div class="mock-side">
+            <p class="mock-h">Bundle</p>
+            <div class="mock-chips" style="flex-direction:column;align-items:stretch">
+              <span class="mock-chip">Exhibit A <b>Contract</b></span>
+              <span class="mock-chip" style="border-color:hsl(var(--primary));box-shadow:0 0 0 1px hsl(var(--primary))">Exhibit B <b>Emails</b></span>
+              <span class="mock-chip">Exhibit C <b>Invoice</b></span>
+            </div>
+            <span class="mock-btn">Build bundle</span>
+          </div>
+          <div class="mock-view">
+            <div class="mock-page" style="position:relative;align-items:center;justify-content:center;text-align:center;gap:1.6cqw">
+              <p style="margin:0;font-size:5cqw;font-weight:700">Exhibit B</p>
+              <p class="mock-line" style="width:26%;height:.4cqw"></p>
+              <p style="margin:0;font-size:2.4cqw">Emails, 3 to 9 March</p>
+              <span class="fo-stamp">ABC000004</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:justify-between">
+        <div class="max-w-xl">
+          <h2 class="text-lg font-semibold">Folio</h2>
+          <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">Merge PDFs into one court bundle. Put the files in order and Folio stamps a running Bates number on every page, adds exhibit cover sheets and an index that links to each file, and bookmarks the lot.</p>
+          <ul class="mt-4 space-y-1.5 text-sm">
+            <li>Bates prefix, start number and position, plus a confidentiality legend.</li>
+            <li>Handles rotated pages, so stamps are always upright.</li>
+            <li>Reads the first and last number back from the saved file, and exports the index as CSV.</li>
+          </ul>
+        </div>
+        <a href="folio.html" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow transition-[background-color,transform] duration-150 ease-out hover:bg-primary/90 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+          Open Folio
+        </a>
+      </div>
+    </article>
+    <article id="husk" class="rise scroll-mt-6 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm" style="--i:7">
+      <!-- Drawn preview of Husk: what was found on the left, the file's hidden values struck through on the right. -->
+      <div class="mock border-b bg-muted" role="img" aria-label="Husk with a PDF open. The left panel lists what was found: Properties 4, Comments 3, XMP 2. The page on the right shows the author, software and last saved date being struck out.">
+        <div class="mock-win">
+          <div class="mock-side">
+            <p class="mock-h">Found</p>
+            <div class="mock-chips" style="flex-direction:column;align-items:stretch">
+              <span class="mock-chip">Properties <b>4</b></span>
+              <span class="mock-chip">Comments <b>3</b></span>
+              <span class="mock-chip">XMP <b>2</b></span>
+            </div>
+            <span class="mock-btn">Clean &amp; download</span>
+          </div>
+          <div class="mock-view">
+            <div class="mock-page">
+              <p class="mock-title">Settlement Letter</p>
+              <p class="mock-row hk-row"><span class="hk-key">Author</span><span class="hk-val">Jane Smith</span></p>
+              <p class="mock-row hk-row"><span class="hk-key">Software</span><span class="hk-val" style="--d:.3s">Microsoft Word</span></p>
+              <p class="mock-row hk-row"><span class="hk-key">Saved</span><span class="hk-val" style="--d:.6s">2026-03-09 21:14</span></p>
+              <p class="mock-line"></p><p class="mock-line" style="width:82%"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:justify-between">
+        <div class="max-w-xl">
+          <h2 class="text-lg font-semibold">Husk</h2>
+          <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">See what a PDF gives away before you send it. Husk lists the author, software, dates, comments, attachments and leftovers from earlier edits, then removes the ones you tick. The text and pages stay as they are.</p>
+          <ul class="mt-4 space-y-1.5 text-sm">
+            <li>Shows the actual values first, so nothing is removed blind.</li>
+            <li>Re-reads the saved file to confirm each item is gone.</li>
+            <li>Lists layers and form fields it leaves alone.</li>
+          </ul>
+        </div>
+        <a href="husk.html" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow transition-[background-color,transform] duration-150 ease-out hover:bg-primary/90 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+          Open Husk
         </a>
       </div>
     </article>
@@ -387,6 +517,86 @@
       e.preventDefault();
       cards.scrollBy({ top: e.deltaY * unit, behavior: 'instant' });            // 'instant' overrides the pane's scroll-smooth
     }, { passive: false });
+  })();
+</script>
+<script>
+  // Hero to left pane. While the right pane scrolls, each hero name travels 1:1 with the scroll to its label in the left index
+  // (staggered, ease-out, transform and opacity only), the hooks fade out, and the label takes over. The index then follows the cards.
+  (() => {
+    const cards = document.getElementById('cards'), hero = document.getElementById('hero'), heroBody = document.getElementById('heroBody');
+    const names = [...hero.querySelectorAll('.hero-name')];
+    const links = [...document.querySelectorAll('#toolNav .tool-link')];
+    const labels = links.map(a => a.querySelector('.tool-label'));
+    const panels = links.map(a => document.querySelector(a.getAttribute('href')));
+    const wide = matchMedia('(min-width: 1024px)'), still = matchMedia('(prefers-reduced-motion: reduce)');
+    const clamp = t => Math.min(1, Math.max(0, t)), ease = t => 1 - (1 - t) ** 3, STEP = .04;
+    // Flying copies live outside the scroll pane so the pane's edge does not clip them
+    const clones = names.map(n => {
+      const c = document.createElement('span');
+      c.className = 'hero-name fly-name'; c.textContent = n.textContent; c.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(c); return c;
+    });
+
+    function size() {
+      const pad = parseFloat(getComputedStyle(cards).paddingTop) * 2;
+      hero.style.minHeight = wide.matches ? (cards.clientHeight - pad) + 'px' : '';   // hero fills the pane on wide screens
+    }
+
+    function frame() {
+      queued = false;
+      const on = wide.matches, fly = on && !still.matches;
+      document.documentElement.classList.toggle('fly', fly);
+      clones.forEach(c => c.style.display = fly ? '' : 'none');
+      if (!on) {                                                                         // stacked layout: plain list, no transition
+        heroBody.style.opacity = heroBody.style.pointerEvents = '';
+        links.forEach(a => a.style.opacity = '');
+        return;
+      }
+      const range = Math.max(hero.offsetHeight * .5, 1), p = clamp(cards.scrollTop / range);
+      const from = names.map(n => n.getBoundingClientRect()), to = labels.map(l => l.getBoundingClientRect());
+      const top = cards.getBoundingClientRect().top, h = cards.clientHeight;
+      const seen = panels.map(el => el.getBoundingClientRect().top - top <= h * .6);
+      const k = seen.lastIndexOf(true);
+
+      heroBody.style.opacity = 1 - clamp(p * 1.5);
+      heroBody.style.pointerEvents = p > .6 ? 'none' : '';
+      names.forEach((_, i) => {
+        const t = clamp((p - i * STEP) / (1 - (names.length - 1) * STEP));              // staggered progress per name
+        if (fly) {
+          const e = ease(t), a = from[i], b = to[i], s = 1 + (b.height / a.height - 1) * e;
+          clones[i].style.transform = `translate3d(${a.left + (b.left - a.left) * e}px,${a.top + (b.top - a.top) * e}px,0) scale(${s})`;
+          const handoff = clamp((t - .9) / .1);                                         // last 10%: crossfade clone to label
+          clones[i].style.opacity = 1 - handoff;
+          links[i].style.opacity = handoff;
+        } else {
+          links[i].style.opacity = p;                                                    // reduced motion: short crossfade only
+        }
+        links[i].classList.toggle('on', i === k);
+        if (i === k) links[i].setAttribute('aria-current', 'true'); else links[i].removeAttribute('aria-current');
+      });
+    }
+
+    let queued = false;
+    const req = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
+    const refresh = () => { size(); req(); };
+
+    function go(el) {
+      if (wide.matches) {
+        const top = cards.scrollTop + el.getBoundingClientRect().top - cards.getBoundingClientRect().top - 40;
+        cards.scrollTo({ top, behavior: still.matches ? 'instant' : 'smooth' });
+      } else el.scrollIntoView({ behavior: still.matches ? 'instant' : 'smooth' });
+    }
+    [...hero.querySelectorAll('a'), ...links].forEach(a => a.addEventListener('click', e => {
+      const el = document.querySelector(a.getAttribute('href'));
+      if (el) { e.preventDefault(); go(el); }
+    }));
+
+    cards.addEventListener('scroll', req, { passive: true });
+    addEventListener('resize', refresh);
+    wide.addEventListener('change', refresh);
+    still.addEventListener('change', refresh);
+    document.fonts && document.fonts.ready.then(refresh);
+    refresh();
   })();
 </script>
 </body>

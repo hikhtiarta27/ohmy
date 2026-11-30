@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folio: Bates number and bundle PDFs for court</title>
+<meta name="description" content="Merge PDFs into one court bundle with Bates numbers, exhibit cover sheets, an index and bookmarks. Runs in your browser; your files are never uploaded.">
+<link rel="canonical" href="https://www.ohmy.web.id/folio.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<meta name="application-name" content="Oh my">
+<meta name="apple-mobile-web-app-title" content="Oh my">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<!-- Open Graph: Facebook, LinkedIn, WhatsApp, Slack, Discord, Telegram, iMessage, Pinterest -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oh my">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Folio: Bates number and bundle PDFs for court">
+<meta property="og:description" content="Merge PDFs into one court bundle with Bates numbers, exhibit cover sheets, an index and bookmarks. Runs in your browser; your files are never uploaded.">
+<meta property="og:url" content="https://www.ohmy.web.id/folio.html">
+<meta property="og:image" content="https://www.ohmy.web.id/assets/og-folio.png">
+<meta property="og:image:secure_url" content="https://www.ohmy.web.id/assets/og-folio.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Folio: Bates number and bundle PDFs for court. Runs in your browser.">
+<!-- Twitter / X -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Folio: Bates number and bundle PDFs for court">
+<meta name="twitter:description" content="Merge PDFs into one court bundle with Bates numbers, exhibit cover sheets, an index and bookmarks. Runs in your browser; your files are never uploaded.">
+<meta name="twitter:image" content="https://www.ohmy.web.id/assets/og-folio.png">
+<meta name="twitter:image:alt" content="Folio: Bates number and bundle PDFs for court. Runs in your browser.">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Folio",
+  "url": "https://www.ohmy.web.id/folio.html",
+  "description": "Merge PDFs into one court bundle with Bates numbers, exhibit cover sheets, an index and bookmarks. Runs in your browser; your files are never uploaded.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any (web browser)",
+  "browserRequirements": "Requires JavaScript",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Oh my",
+    "url": "https://www.ohmy.web.id/"
+  }
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap">
+<script src="config.js"></script>
+<script>
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['var(--font-brand)'], mono: ['var(--font-brand)'] },
+        colors: {
+          border: 'hsl(var(--border))', input: 'hsl(var(--input))', ring: 'hsl(var(--ring))',
+          background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
+          primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
+          muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
+          accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
+        },
+        borderColor: { DEFAULT: 'hsl(var(--border))' },
+        borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
+      },
+    },
+  };
+</script>
+<style>
+  :root {
+    --background: 0 0% 100%; --foreground: 240 10% 3.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%;
+    --accent: 240 4.8% 95.9%; --accent-foreground: 240 5.9% 10%;
+    --border: 240 5.9% 90%; --input: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --radius: 0.5rem;
+    /* The one accent: "this is stamped". Used only on the stamp samples and the result ticks, never in the chrome. */
+    --stamp: 160 84% 28%;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) {
+      --background: 240 10% 3.9%; --foreground: 0 0% 98%;
+      --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+      --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%;
+      --accent: 240 3.7% 15.9%; --accent-foreground: 0 0% 98%;
+      --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+      --stamp: 160 64% 48%;
+    }
+    :root:not([data-theme=light]) .icon-moon { display: none; }
+    :root:not([data-theme=light]) .icon-sun { display: block; }
+  }
+  :root[data-theme=dark] {
+    --background: 240 10% 3.9%; --foreground: 0 0% 98%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%;
+    --accent: 240 3.7% 15.9%; --accent-foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --stamp: 160 64% 48%;
+  }
+  :root[data-theme=dark] .icon-moon { display: none; }
+  :root[data-theme=dark] .icon-sun { display: block; }
+  .icon-sun { display: none; }
+  html { color-scheme: light dark; }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark] { color-scheme: dark; }
+  .brand { font-family: "Instrument Serif", Georgia, serif; font-style: italic; letter-spacing: -.01em; }
+
+  .stamp { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: hsl(var(--stamp)); }
+  .row.drop-before { box-shadow: 0 -2px 0 hsl(var(--primary)); }
+  .row.drop-after { box-shadow: 0 2px 0 hsl(var(--primary)); }
+  .row.dragging { opacity: .5; }
+
+  /* Segmented choice: one highlight slides between the options (same as Penned's Check / Cross) */
+  .seg { --i: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 4px; padding: 4px; border-radius: .5rem; background: hsl(var(--muted)); }
+  .seg-pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n)); border-radius: calc(var(--radius) - 2px);
+              background: hsl(var(--background)); box-shadow: 0 1px 2px rgba(0,0,0,.08); transform: translateX(calc(var(--i) * (100% + 4px))); transition: transform .2s ease-out; }
+
+  /* Position grid (same as Penned's watermark position) */
+  .pos-cell { display: grid; place-items: center; height: 2rem; border-radius: calc(var(--radius) - 2px); transition: background-color .15s ease-out, transform .15s ease-out; cursor: pointer; }
+  .pos-cell:hover { background: hsl(var(--background) / .6); }
+  .pos-cell:active { transform: scale(.96); }
+  .pos-cell:focus-visible { outline: none; box-shadow: 0 0 0 1px hsl(var(--ring)); }
+  .pos-cell > span { width: .5rem; height: .5rem; border-radius: 9999px; background: hsl(var(--muted-foreground) / .45); transition: background-color .15s ease-out, transform .15s ease-out; }
+  .pos-cell[aria-checked=true] { background: hsl(var(--background)); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .pos-cell[aria-checked=true] > span { background: hsl(var(--primary)); transform: scale(1.25); }
+
+  /* Reveal: a switch opens its fields by growing from zero height while they fade and slide in; closing is quicker. */
+  .reveal { display: grid; grid-template-rows: 0fr; visibility: hidden; margin-inline: -4px; transition: grid-template-rows .2s ease-in, visibility 0s linear .2s; }
+  .reveal[data-open=true] { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .25s ease-out, visibility 0s; }
+  .reveal-inner { min-height: 0; overflow: hidden; }
+  .reveal-body { padding: var(--pt, 4px) 4px 4px; opacity: 0; transform: translateY(-8px); transition: opacity .15s ease-in, transform .2s ease-in; }
+  .reveal[data-open=true] .reveal-body { opacity: 1; transform: none; transition: opacity .25s ease-out .05s, transform .25s ease-out; }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal, .seg-pill, .pos-cell, .pos-cell > span { transition: none !important; }
+    .reveal-body { transform: none !important; transition: opacity .12s !important; }
+  }
+  #drop { border-color: hsl(var(--muted-foreground) / .45); }
+  #drop.over { border-color: hsl(var(--primary)); background: hsl(var(--accent)); }
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details[open] > summary .chev { transform: rotate(180deg); }
+  .bar > i { display: block; height: 100%; background: hsl(var(--primary)); transition: width .2s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+<style type="text/tailwindcss">
+  @layer components {
+    .btn { @apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50; }
+    .btn-primary { @apply bg-primary text-primary-foreground shadow hover:bg-primary/90; }
+    .btn-outline { @apply border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground; }
+    .btn-icon { @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-[background-color,transform] duration-150 ease-out hover:bg-accent active:scale-[0.92] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30; }
+    .h { @apply text-sm font-medium text-foreground; }
+  }
+</style>
+</head>
+<body class="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased">
+
+<header class="flex h-14 items-center justify-between gap-3 border-b px-4">
+  <a href="index.html" class="flex items-center gap-2" aria-label="Folio home">
+    <div class="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"/><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"/><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13"/></svg>
+    </div>
+    <span class="brand whitespace-nowrap text-2xl leading-none">Folio</span>
+    <span class="ml-1 hidden text-xs text-muted-foreground sm:inline">Bates numbers and bundles</span>
+  </a>
+  <div class="flex items-center gap-2">
+    <span class="hidden items-center gap-1.5 text-xs text-muted-foreground md:inline-flex">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+      Your files never leave this browser
+    </span>
+    <button id="themeBtn" type="button" class="btn-icon" aria-label="Toggle light or dark mode" title="Toggle light or dark mode">
+      <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="mx-auto grid w-full max-w-5xl flex-1 content-start gap-10 px-4 py-8 lg:grid-cols-12 lg:gap-12 lg:py-12">
+
+  <!-- The tool -->
+  <section class="space-y-6 lg:col-span-7" aria-label="Bundle builder">
+    <div>
+      <h1 class="text-balance text-3xl font-semibold leading-tight tracking-tight">Merge PDFs into one numbered bundle.</h1>
+      <p class="mt-3 text-sm leading-relaxed text-muted-foreground">Add your documents, put them in order, and Folio stamps a Bates number on every page, adds exhibit cover sheets, an index and bookmarks, and gives you one PDF.</p>
+    </div>
+
+    <button id="drop" type="button" class="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-10 text-center transition-colors duration-150 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+      <span class="text-sm font-medium">Drop PDFs here, or click to choose</span>
+      <span class="text-xs text-muted-foreground">Up to 200 files. They stay on your device.</span>
+    </button>
+    <input type="file" id="fileInput" accept="application/pdf" multiple class="sr-only">
+
+    <!-- Files, in bundle order -->
+    <div id="filesWrap" class="hidden space-y-2">
+      <div class="flex items-center justify-between gap-3">
+        <p id="filesHead" class="h" aria-live="polite"></p>
+        <div class="flex items-center gap-1">
+          <button id="sortBtn" type="button" class="btn btn-outline h-8 px-2.5 text-xs" title="Sort by file name">Sort A to Z</button>
+          <button id="clearBtn" type="button" class="btn btn-outline h-8 px-2.5 text-xs">Clear all</button>
+        </div>
+      </div>
+      <ul id="list" class="space-y-2"></ul>
+    </div>
+
+    <!-- Options -->
+    <div id="opts" class="space-y-5 rounded-xl border p-4">
+
+      <section class="space-y-4">
+        <h2 class="text-sm font-semibold">Bundle</h2>
+          <div class="space-y-2">
+            <label for="bundleTitle" class="text-[13px] font-medium leading-none text-muted-foreground">Title</label>
+            <input id="bundleTitle" type="text" autocomplete="off" spellcheck="false" maxlength="120" placeholder="Hearing bundle" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <span id="pageSizeLabel" class="text-[13px] font-medium leading-none text-muted-foreground">Page size</span>
+            <div id="pageSize" role="radiogroup" aria-labelledby="pageSizeLabel" class="seg w-48" style="--n:2"><span class="seg-pill" aria-hidden="true"></span><button type="button" role="radio" data-value="a4" aria-checked="true" tabindex="0" class="relative z-10 inline-flex h-8 items-center justify-center rounded-md text-sm font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground">A4</button><button type="button" role="radio" data-value="letter" aria-checked="false" tabindex="-1" class="relative z-10 inline-flex h-8 items-center justify-center rounded-md text-sm font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground">US Letter</button></div>
+          </div>
+        <div class="flex items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <label for="indexOn" class="text-[13px] font-medium leading-none text-muted-foreground">Index at the front</label>
+            <p class="text-xs text-muted-foreground">One line per file with its Bates range. Each line links to the file.</p>
+          </div>
+          <button id="indexOn" type="button" role="switch" aria-checked="true" data-state="checked"
+                  class="inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=unchecked]:border-muted-foreground data-[state=unchecked]:bg-background">
+            <span data-state="checked" class="group pointer-events-none grid h-4 w-4 place-items-center rounded-full shadow-lg transition-[transform,background-color] data-[state=checked]:translate-x-4 data-[state=checked]:bg-background data-[state=unchecked]:translate-x-0 data-[state=unchecked]:bg-muted-foreground"><svg class="hidden h-3 w-3 text-primary group-data-[state=checked]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+          </button>
+        </div>
+      </section>
+
+      <div class="h-px bg-border"></div>
+
+      <section class="space-y-4">
+        <div class="flex items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <label for="coverOn" class="text-[13px] font-medium leading-none text-muted-foreground">Cover sheet before each file</label>
+            <p class="text-xs text-muted-foreground">A divider page with the exhibit label and the title.</p>
+          </div>
+          <button id="coverOn" type="button" role="switch" aria-checked="true" data-state="checked" data-reveals="coverFields"
+                  class="inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=unchecked]:border-muted-foreground data-[state=unchecked]:bg-background">
+            <span data-state="checked" class="group pointer-events-none grid h-4 w-4 place-items-center rounded-full shadow-lg transition-[transform,background-color] data-[state=checked]:translate-x-4 data-[state=checked]:bg-background data-[state=unchecked]:translate-x-0 data-[state=unchecked]:bg-muted-foreground"><svg class="hidden h-3 w-3 text-primary group-data-[state=checked]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+          </button>
+        </div>
+        <div id="coverFields" class="reveal !mt-0" data-open="false" inert><div class="reveal-inner"><div class="reveal-body space-y-4" style="--pt:16px">
+          <div class="space-y-2">
+            <label for="exWord" class="text-[13px] font-medium leading-none text-muted-foreground">Exhibit word</label>
+            <input id="exWord" type="text" autocomplete="off" spellcheck="false" maxlength="20" value="Exhibit" placeholder="Leave empty for none" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <span id="exStyleLabel" class="text-[13px] font-medium leading-none text-muted-foreground">Numbered as</span>
+            <div id="exStyle" role="radiogroup" aria-labelledby="exStyleLabel" class="seg w-48" style="--n:2"><span class="seg-pill" aria-hidden="true"></span><button type="button" role="radio" data-value="alpha" aria-checked="true" tabindex="0" class="relative z-10 inline-flex h-8 items-center justify-center rounded-md text-sm font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground">A, B, C</button><button type="button" role="radio" data-value="num" aria-checked="false" tabindex="-1" class="relative z-10 inline-flex h-8 items-center justify-center rounded-md text-sm font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground">1, 2, 3</button></div>
+          </div>
+        </div></div></div>
+      </section>
+
+      <div class="h-px bg-border"></div>
+
+      <section class="space-y-4">
+        <div class="flex items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <label for="batesOn" class="text-[13px] font-medium leading-none text-muted-foreground">Bates numbers</label>
+            <p class="text-xs text-muted-foreground">A running number stamped on every page after the index.</p>
+          </div>
+          <button id="batesOn" type="button" role="switch" aria-checked="true" data-state="checked" data-reveals="batesFields"
+                  class="inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=unchecked]:border-muted-foreground data-[state=unchecked]:bg-background">
+            <span data-state="checked" class="group pointer-events-none grid h-4 w-4 place-items-center rounded-full shadow-lg transition-[transform,background-color] data-[state=checked]:translate-x-4 data-[state=checked]:bg-background data-[state=unchecked]:translate-x-0 data-[state=unchecked]:bg-muted-foreground"><svg class="hidden h-3 w-3 text-primary group-data-[state=checked]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+          </button>
+        </div>
+        <div id="batesFields" class="reveal !mt-0" data-open="false" inert><div class="reveal-inner"><div class="reveal-body space-y-4" style="--pt:16px">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-2"><label for="bPrefix" class="text-[13px] font-medium leading-none text-muted-foreground">Prefix</label><input id="bPrefix" type="text" value="ABC" maxlength="20" autocomplete="off" spellcheck="false" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"></div>
+            <div class="space-y-2"><label for="bSuffix" class="text-[13px] font-medium leading-none text-muted-foreground">Suffix</label><input id="bSuffix" type="text" value="" maxlength="20" autocomplete="off" spellcheck="false" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"></div>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <label for="bStart" class="text-[13px] font-medium leading-none text-muted-foreground">Start at</label>
+            <div class="flex h-8 items-center rounded-md border border-input shadow-sm focus-within:ring-1 focus-within:ring-ring">
+              <button id="bStartDec" type="button" aria-label="Decrease start at" class="grid h-full w-8 place-items-center text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-40 rounded-l-md"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+              <input id="bStart" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="1" class="h-full w-20 border-x border-input bg-transparent text-center text-sm tabular-nums focus:outline-none">
+              <button id="bStartInc" type="button" aria-label="Increase start at" class="grid h-full w-8 place-items-center text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-40 rounded-r-md"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <label for="bDigits" class="text-[13px] font-medium leading-none text-muted-foreground">Digits</label>
+            <div class="flex h-8 items-center rounded-md border border-input shadow-sm focus-within:ring-1 focus-within:ring-ring">
+              <button id="bDigitsDec" type="button" aria-label="Decrease digits" class="grid h-full w-8 place-items-center text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-40 rounded-l-md"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+              <input id="bDigits" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="6" class="h-full w-20 border-x border-input bg-transparent text-center text-sm tabular-nums focus:outline-none">
+              <button id="bDigitsInc" type="button" aria-label="Increase digits" class="grid h-full w-8 place-items-center text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-40 rounded-r-md"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <span id="bPosLabel" class="text-[13px] font-medium leading-none text-muted-foreground">Position</span>
+            <div id="bPos" role="radiogroup" aria-labelledby="bPosLabel" class="grid w-[8.25rem] grid-cols-3 gap-1 rounded-lg bg-muted p-1"><button type="button" role="radio" data-pos="tl" aria-checked="false" tabindex="-1" aria-label="Top left" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="tc" aria-checked="false" tabindex="-1" aria-label="Top centre" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="tr" aria-checked="false" tabindex="-1" aria-label="Top right" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="bl" aria-checked="false" tabindex="-1" aria-label="Bottom left" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="bc" aria-checked="false" tabindex="-1" aria-label="Bottom centre" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="br" aria-checked="true" tabindex="0" aria-label="Bottom right" class="pos-cell"><span></span></button></div>
+          </div>
+          <p class="text-xs text-muted-foreground">First number <span id="bPreview" class="stamp"></span></p>
+        </div></div></div>
+      </section>
+
+      <div class="h-px bg-border"></div>
+
+      <section class="space-y-4">
+        <div class="flex items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <label for="legendOn" class="text-[13px] font-medium leading-none text-muted-foreground">Confidentiality legend</label>
+            <p class="text-xs text-muted-foreground">A line such as CONFIDENTIAL on every page.</p>
+          </div>
+          <button id="legendOn" type="button" role="switch" aria-checked="false" data-state="unchecked" data-reveals="legendFields"
+                  class="inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=unchecked]:border-muted-foreground data-[state=unchecked]:bg-background">
+            <span data-state="unchecked" class="group pointer-events-none grid h-4 w-4 place-items-center rounded-full shadow-lg transition-[transform,background-color] data-[state=checked]:translate-x-4 data-[state=checked]:bg-background data-[state=unchecked]:translate-x-0 data-[state=unchecked]:bg-muted-foreground"><svg class="hidden h-3 w-3 text-primary group-data-[state=checked]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+          </button>
+        </div>
+        <div id="legendFields" class="reveal !mt-0" data-open="false" inert><div class="reveal-inner"><div class="reveal-body space-y-4" style="--pt:16px">
+          <div class="space-y-2">
+            <label for="legendText" class="text-[13px] font-medium leading-none text-muted-foreground">Text</label>
+            <input id="legendText" type="text" autocomplete="off" spellcheck="false" maxlength="80" value="CONFIDENTIAL" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <span id="legendPresetLabel" class="text-[13px] font-medium leading-none text-muted-foreground">Preset</span>
+            <div class="w-56">
+              <button id="legendPresetBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="legendPresetList" aria-labelledby="legendPresetLabel legendPresetName"
+                      class="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-left text-sm shadow-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+                <span id="legendPresetName" class="truncate"></span>
+                <svg class="shrink-0 text-muted-foreground transition-transform duration-150" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div id="legendPresetList" role="listbox" tabindex="-1" aria-labelledby="legendPresetLabel"
+                   class="fixed z-40 hidden overflow-y-auto rounded-md border bg-background p-1 text-sm text-foreground shadow-md focus-visible:outline-none"></div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <span id="lPosLabel" class="text-[13px] font-medium leading-none text-muted-foreground">Position</span>
+            <div id="lPos" role="radiogroup" aria-labelledby="lPosLabel" class="grid w-[8.25rem] grid-cols-3 gap-1 rounded-lg bg-muted p-1"><button type="button" role="radio" data-pos="tl" aria-checked="false" tabindex="-1" aria-label="Top left" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="tc" aria-checked="false" tabindex="-1" aria-label="Top centre" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="tr" aria-checked="false" tabindex="-1" aria-label="Top right" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="bl" aria-checked="true" tabindex="0" aria-label="Bottom left" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="bc" aria-checked="false" tabindex="-1" aria-label="Bottom centre" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="br" aria-checked="false" tabindex="-1" aria-label="Bottom right" class="pos-cell"><span></span></button></div>
+          </div>
+        </div></div></div>
+      </section>
+
+      <div class="h-px bg-border"></div>
+
+      <section class="space-y-4">
+        <div class="flex items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <label for="pnOn" class="text-[13px] font-medium leading-none text-muted-foreground">Bundle page numbers</label>
+            <p class="text-xs text-muted-foreground">"Page 3 of 120", counting every page including the index.</p>
+          </div>
+          <button id="pnOn" type="button" role="switch" aria-checked="false" data-state="unchecked" data-reveals="pnFields"
+                  class="inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=unchecked]:border-muted-foreground data-[state=unchecked]:bg-background">
+            <span data-state="unchecked" class="group pointer-events-none grid h-4 w-4 place-items-center rounded-full shadow-lg transition-[transform,background-color] data-[state=checked]:translate-x-4 data-[state=checked]:bg-background data-[state=unchecked]:translate-x-0 data-[state=unchecked]:bg-muted-foreground"><svg class="hidden h-3 w-3 text-primary group-data-[state=checked]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+          </button>
+        </div>
+        <div id="pnFields" class="reveal !mt-0" data-open="false" inert><div class="reveal-inner"><div class="reveal-body space-y-4" style="--pt:16px">
+          <div class="flex items-center justify-between gap-4">
+            <span id="pPosLabel" class="text-[13px] font-medium leading-none text-muted-foreground">Position</span>
+            <div id="pPos" role="radiogroup" aria-labelledby="pPosLabel" class="grid w-[8.25rem] grid-cols-3 gap-1 rounded-lg bg-muted p-1"><button type="button" role="radio" data-pos="tl" aria-checked="false" tabindex="-1" aria-label="Top left" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="tc" aria-checked="false" tabindex="-1" aria-label="Top centre" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="tr" aria-checked="false" tabindex="-1" aria-label="Top right" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="bl" aria-checked="false" tabindex="-1" aria-label="Bottom left" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="bc" aria-checked="true" tabindex="0" aria-label="Bottom centre" class="pos-cell"><span></span></button><button type="button" role="radio" data-pos="br" aria-checked="false" tabindex="-1" aria-label="Bottom right" class="pos-cell"><span></span></button></div>
+          </div>
+        </div></div></div>
+      </section>
+    </div>
+
+    <!-- Action -->
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="goBtn" type="button" disabled class="btn btn-primary h-10 px-5" title="Add PDFs first">Build bundle</button>
+        <p id="summary" class="text-sm text-muted-foreground" aria-live="polite"></p>
+      </div>
+      <div id="bar" class="bar hidden h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Building the bundle"><i style="width:0"></i></div>
+      <p id="err" class="hidden rounded-md border bg-muted p-3 text-sm" role="alert"></p>
+    </div>
+
+    <!-- Result -->
+    <section id="result" class="hidden space-y-4 rounded-xl border p-4" aria-live="polite" aria-label="Result">
+      <div>
+        <p id="resTitle" class="flex items-center gap-2 text-base font-semibold"></p>
+        <p id="resMeta" class="mt-0.5 text-xs text-muted-foreground"></p>
+      </div>
+      <ul id="resChecks" class="space-y-1.5 text-sm"></ul>
+      <div class="flex flex-wrap gap-2">
+        <button id="dlPdf" type="button" class="btn btn-primary">Download PDF</button>
+        <button id="dlCsv" type="button" class="btn btn-outline">Download index (.csv)</button>
+      </div>
+    </section>
+  </section>
+
+  <!-- Short explainer -->
+  <aside class="space-y-3 lg:col-span-5 lg:pt-1.5" aria-label="About Bates numbering">
+    <p class="h">What is Bates numbering?</p>
+    <p class="text-sm leading-relaxed text-muted-foreground">A unique, running number printed on every page of a case file, such as <span class="stamp">ABC000001</span>. Everyone can then cite "ABC000417" and mean the same page.</p>
+
+    <details class="rounded-lg border p-3" open>
+      <summary class="flex items-center justify-between gap-2 text-sm font-medium">What Folio does
+        <svg class="chev shrink-0 transition-transform duration-150" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <ul class="mt-3 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-muted-foreground">
+        <li><span class="text-foreground">One running number</span> across all files, in the order you set. Cover sheets are numbered too, so there are no gaps.</li>
+        <li><span class="text-foreground">Stamps sit on a small white label</span> in the margin so they stay readable over scans. Rotated pages are handled.</li>
+        <li><span class="text-foreground">Bookmarks</span> for the index and every file, and an index that links to each file.</li>
+        <li><span class="text-foreground">A check at the end:</span> the file is reopened and the first and last Bates numbers are read back from the pages.</li>
+      </ul>
+    </details>
+
+    <details class="rounded-lg border p-3">
+      <summary class="flex items-center justify-between gap-2 text-sm font-medium">What to know first
+        <svg class="chev shrink-0 transition-transform duration-150" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <ul class="mt-3 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-muted-foreground">
+        <li>The index pages are not Bates-stamped, so numbering starts at your first cover sheet or document.</li>
+        <li>Digital signatures on the source files will not validate in the bundle, because the pages are copied into a new file.</li>
+        <li>Stamps are drawn on the page, not burned into the pixels. Anyone with a PDF editor can remove them, so keep your originals.</li>
+        <li>Stamp text uses a standard font. Characters outside Western European letters show as "?".</li>
+      </ul>
+    </details>
+  </aside>
+</main>
+
+<footer class="border-t py-4 text-xs text-muted-foreground">
+  <p class="mx-auto max-w-5xl px-4 leading-relaxed">Folio runs entirely in your browser. Your PDFs are never sent anywhere.</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js"></script>
+<script src="folio.js"></script>
+</body>
+</html>

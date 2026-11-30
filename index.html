@@ -239,8 +239,10 @@
   <main class="grid flex-1 items-center gap-10 px-4 py-10 sm:px-8 lg:min-h-0 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch lg:gap-16 lg:py-0">
 
     <div class="lg:col-span-5 lg:self-center">
+      <div id="intro" class="will-change-transform">
       <h1 class="rise text-balance text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl" style="--i:0">Small tools that each do one job.</h1>
       <p class="rise mt-5 max-w-md text-base leading-relaxed text-muted-foreground" style="--i:1">Pick one, finish the job, close the tab. Nothing to sign up for, nothing to install, and your files stay on your device.</p>
+      </div>
       <!-- Index of the tools. Hidden labels here are where the hero names land (wide screens only); the active one follows the scroll. -->
       <nav id="toolNav" aria-label="Tools" class="mt-8 hidden lg:block">
         <ul>
@@ -623,6 +625,7 @@
   (() => {
     const cards = document.getElementById('cards'), hero = document.getElementById('hero'), heroBody = document.getElementById('heroBody');
     const names = [...hero.querySelectorAll('.hero-name')];
+    const intro = document.getElementById('intro'), nav = document.getElementById('toolNav');
     const links = [...document.querySelectorAll('#toolNav .tool-link')];
     const labels = links.map(a => a.querySelector('.tool-label'));
     const panels = links.map(a => document.querySelector(a.getAttribute('href')));
@@ -650,6 +653,7 @@
       clones.forEach(c => c.style.display = fly ? '' : 'none');
       if (!on) {                                                                         // stacked layout: plain list, no transition
         heroBody.style.opacity = heroBody.style.pointerEvents = '';
+        intro.style.transform = '';
         links.forEach(a => a.style.opacity = '');
         panels.forEach(el => el.style.opacity = '');
         sp = null;
@@ -674,6 +678,9 @@
       // Symmetric ramp: in starts when a card's top is 5% up from the bottom edge and is full at 25%; out starts when its bottom is 25% from the top and is gone at 5%.
       panels.forEach((el, i) => el.style.opacity = still.matches ? '' : ease(clamp(Math.min((top + h * .95 - box[i].top) / (h * .2), (box[i].bottom - top - h * .05) / (h * .2)))));
 
+      // Intro starts centered in the pane (shifted down by half the index's height), then rises 1:1 with the same progress as the names
+      // to make room for the index. Transform only. Reduced motion: no tween, it just sits at the end position once scrolled.
+      intro.style.transform = `translate3d(0,${(still.matches ? (p > .5 ? 0 : 1) : 1 - ease(p)) * (nav.offsetHeight + 32) / 2}px,0)`;
       heroBody.style.opacity = 1 - clamp(p * 1.5);
       heroBody.style.pointerEvents = p > .6 ? 'none' : '';
       names.forEach((_, i) => {

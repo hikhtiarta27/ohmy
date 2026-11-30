@@ -197,6 +197,8 @@
   .fly .tool-link { opacity: 0; }
   .fly #hero .hero-name { color: transparent; }
   .fly-name { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; transform-origin: 0 0; white-space: nowrap; will-change: transform, opacity; animation: flyin .5s ease-out .15s both; }
+  .fly-name { transition: opacity .2s ease-out; }   /* soft dim when a search leaves this tool out */
+  #toolSearch:not(:placeholder-shown) + .search-hint { display: none !important; }
   @keyframes flyin { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
     .rise { animation: fade .15s ease-out both; }
@@ -242,18 +244,26 @@
       </nav>
     </div>
 
-    <div id="cards" class="scroll-smooth space-y-6 lg:col-span-7 lg:h-full lg:scroll-pt-10 lg:overflow-y-auto lg:overscroll-contain lg:py-10 lg:pr-1">
+    <div id="cards" class="scroll-smooth space-y-6 lg:col-span-7 lg:h-full lg:scroll-pt-10 lg:overflow-y-auto lg:overscroll-contain lg:px-1 lg:py-10">
     <!-- Hero: every tool with a one-line hook. Fills the pane on wide screens, then its names fly into the left-pane index as you scroll. -->
     <section id="hero" aria-label="All tools" class="flex flex-col justify-center">
       <div id="heroBody">
         <p class="rise text-sm font-medium text-muted-foreground" style="--i:1">Six tools, one job each</p>
-        <ul class="mt-5 border-b">
-          <li><a href="#penned" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:2"><span class="hero-name">Penned</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Fill in any PDF form and sign it.</span></a></li>
-          <li><a href="#sable" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:3"><span class="hero-name">Sable</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Black out sensitive text for good.</span></a></li>
-          <li><a href="#amber" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:4"><span class="hero-name">Amber</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Turn a PDF into an archive that lasts.</span></a></li>
-          <li><a href="#vigil" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:5"><span class="hero-name">Vigil</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">See every change between two PDFs.</span></a></li>
-          <li><a href="#folio" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:6"><span class="hero-name">Folio</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Merge PDFs into one numbered court bundle.</span></a></li>
-          <li><a href="#husk" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:7"><span class="hero-name">Husk</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Strip the hidden details before you send.</span></a></li>
+        <div class="rise relative mt-4" style="--i:2">
+          <label for="toolSearch" class="sr-only">Search the tools</label>
+          <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="toolSearch" type="search" autocomplete="off" spellcheck="false" placeholder="What do you need to do? Try &ldquo;hide names&rdquo; or &ldquo;merge&rdquo;"
+                 class="h-11 w-full rounded-md border bg-background pl-10 pr-10 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <kbd class="search-hint pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border px-1.5 text-xs text-muted-foreground lg:block" aria-hidden="true">/</kbd>
+        </div>
+        <p id="toolStatus" role="status" class="mt-2 text-sm text-muted-foreground empty:hidden"></p>
+        <ul class="mt-4 flex flex-col border-b">
+          <li class="transition-opacity duration-200"><a href="#penned" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:2"><span class="hero-name">Penned</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Fill in any PDF form and sign it.</span></a></li>
+          <li class="transition-opacity duration-200"><a href="#sable" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:3"><span class="hero-name">Sable</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Black out sensitive text for good.</span></a></li>
+          <li class="transition-opacity duration-200"><a href="#amber" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:4"><span class="hero-name">Amber</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Turn a PDF into an archive that lasts.</span></a></li>
+          <li class="transition-opacity duration-200"><a href="#vigil" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:5"><span class="hero-name">Vigil</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">See every change between two PDFs.</span></a></li>
+          <li class="transition-opacity duration-200"><a href="#folio" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:6"><span class="hero-name">Folio</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Merge PDFs into one numbered court bundle.</span></a></li>
+          <li class="transition-opacity duration-200"><a href="#husk" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:7"><span class="hero-name">Husk</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Strip the hidden details before you send.</span></a></li>
         </ul>
       </div>
     </section>
@@ -537,6 +547,8 @@
       document.body.appendChild(c); return c;
     });
 
+    const dim = names.map(() => false);                                                 // tools a search leaves out
+
     function size() {
       const pad = parseFloat(getComputedStyle(cards).paddingTop) * 2;
       hero.style.minHeight = wide.matches ? (cards.clientHeight - pad) + 'px' : '';   // hero fills the pane on wide screens
@@ -566,7 +578,7 @@
           const e = ease(t), a = from[i], b = to[i], s = 1 + (b.height / a.height - 1) * e;
           clones[i].style.transform = `translate3d(${a.left + (b.left - a.left) * e}px,${a.top + (b.top - a.top) * e}px,0) scale(${s})`;
           const handoff = clamp((t - .9) / .1);                                         // last 10%: crossfade clone to label
-          clones[i].style.opacity = 1 - handoff;
+          clones[i].style.opacity = (1 - handoff) * (dim[i] ? .35 : 1);
           links[i].style.opacity = handoff;
         } else {
           links[i].style.opacity = p;                                                    // reduced motion: short crossfade only
@@ -590,6 +602,85 @@
       const el = document.querySelector(a.getAttribute('href'));
       if (el) { e.preventDefault(); go(el); }
     }));
+
+    // Search: a hand-written keyword map, no model. Matching tools rise to the top, the rest dim, Enter opens the best match.
+    // Same order as the hero list. Single words match exactly, by prefix (while typing) or with one or two typos; multi-word phrases add a bonus.
+    const WORDS = [
+      /* Penned */ ['penned', 'fill', 'fill in', 'fill form', 'form', 'blank', 'field', 'sign', 'signature', 'type on pdf', 'write on pdf', 'checkbox', 'tick', 'date', 'initial', 'application', 'complete', 'isi', 'formulir', 'isi formulir', 'tanda tangan', 'tandatangan', 'ttd'],
+      /* Sable  */ ['sable', 'redact', 'redaction', 'black out', 'blackout', 'hide', 'hide name', 'remove name', 'censor', 'blur', 'cover', 'mask', 'anonymise', 'anonymize', 'sensitive', 'confidential', 'private', 'privacy', 'pii', 'personal data', 'ocr', 'sensor', 'samarkan', 'hitamkan', 'rahasia', 'privasi', 'data pribadi'],
+      /* Amber  */ ['amber', 'pdf/a', 'pdfa', 'archive', 'archival', 'long term', 'preserve', 'preservation', 'convert', 'conversion', 'compliance', 'standard', 'iso', 'embed font', 'e filing', 'efiling', 'arsip', 'arsipkan'],
+      /* Vigil  */ ['vigil', 'compare', 'comparison', 'diff', 'difference', 'different', 'change', 'versions', 'version', 'redline', 'side by side', 'overlay', 'bandingkan', 'perbandingan', 'beda', 'perbedaan', 'perubahan', 'revisi'],
+      /* Folio  */ ['folio', 'merge', 'combine', 'join', 'bundle', 'court bundle', 'bates', 'bates number', 'exhibit', 'cover sheet', 'index', 'bookmark', 'page number', 'stamp', 'paginate', 'pagination', 'gabung', 'gabungkan', 'bundel', 'nomor halaman', 'lampiran'],
+      /* Husk   */ ['husk', 'metadata', 'author', 'hidden', 'hidden data', 'clean', 'scrub', 'strip', 'sanitize', 'sanitise', 'remove metadata', 'comments', 'attachment', 'history', 'leftover', 'before send', 'share safely', 'bersihkan', 'data tersembunyi', 'penulis', 'komentar'],
+    ];
+    const STOP = new Set('a an the to of for in on by my me i we you it is are and or with from want need how can do make get out pdf file files document documents that this be please help before after two one some all what who'.split(' '));
+    const words = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+    const stem = w => {
+      if (w.length > 5 && w.endsWith('ing')) w = w.slice(0, -3);
+      else if (w.length > 4 && w.endsWith('ed')) w = w.slice(0, -2);
+      else if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) w = w.slice(0, -1);
+      return w.length > 3 && w.endsWith('e') ? w.slice(0, -1) : w;
+    };
+    const within = (a, b, max) => {                                                    // edit distance <= max
+      if (Math.abs(a.length - b.length) > max) return false;
+      let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= a.length; i++) {
+        const row = [i];
+        for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        prev = row;
+      }
+      return prev[b.length] <= max;
+    };
+    const skip = t => STOP.has(t) || STOP.has(stem(t));                                 // filler words, plural or not
+    const index = WORDS.map(list => {
+      const raw = new Set(), st = new Set(), phrases = [];
+      list.forEach(k => {
+        const w = words(k);
+        w.filter(t => !skip(t)).forEach(t => { raw.add(t); st.add(stem(t)); });
+        if (w.length > 1) phrases.push(w.map(stem));
+      });
+      return { raw: [...raw], st: [...st], phrases };
+    });
+    const known = t => index.some(a => a.st.includes(stem(t)) || a.raw.includes(t) || (t.length >= 3 && a.raw.some(w => w.startsWith(t))));
+    function score(app, q) {
+      const all = words(q), have = new Set(all.map(stem));
+      let s = 0;
+      for (const t of all.filter(t => !skip(t))) {
+        const ts = stem(t);
+        if (app.st.includes(ts) || app.raw.includes(t)) s += 3;
+        else if (t.length >= 3 && app.raw.some(w => w.startsWith(t))) s += 2;
+        else if (t.length >= 5 && !known(t) && app.st.some(w => within(ts, w, ts.length > 6 ? 2 : 1))) s += 1.5;   // typo fix only for words no tool knows
+      }
+      for (const ph of app.phrases) if (ph.every(w => have.has(w))) s += 3;
+      return s;
+    }
+    const box = document.getElementById('toolSearch'), status = document.getElementById('toolStatus');
+    const items = [...hero.querySelectorAll('li')];
+    let best = -1;
+    function search() {
+      const q = box.value.trim();
+      const ranked = q ? index.map((a, i) => ({ i, s: score(a, q) })).filter(r => r.s >= 1.5).sort((x, y) => y.s - x.s || x.i - y.i) : [];
+      const narrowed = ranked.length > 0;                                               // no match: keep all six, nothing dimmed
+      best = narrowed ? ranked[0].i : -1;
+      items.forEach((li, i) => {
+        const r = ranked.findIndex(x => x.i === i);
+        li.style.order = narrowed ? (r >= 0 ? r : 10 + i) : '';
+        li.style.opacity = narrowed && r < 0 ? .35 : '';
+        dim[i] = narrowed && r < 0;
+      });
+      status.textContent = q && !narrowed ? 'No tool for that yet. All six are shown.' : '';                 // only empty results get a message
+      req();
+    }
+    box.addEventListener('input', search);
+    box.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && best >= 0) { e.preventDefault(); go(panels[best]); }
+      else if (e.key === 'Escape' && box.value) { box.value = ''; search(); }
+    });
+    addEventListener('keydown', e => {                                                  // "/" jumps back to the search from anywhere
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+      e.preventDefault();
+      if (wide.matches) { cards.scrollTo({ top: 0, behavior: 'instant' }); box.focus({ preventScroll: true }); } else box.focus();
+    });
 
     cards.addEventListener('scroll', req, { passive: true });
     addEventListener('resize', refresh);

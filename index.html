@@ -562,13 +562,17 @@
       if (!on) {                                                                         // stacked layout: plain list, no transition
         heroBody.style.opacity = heroBody.style.pointerEvents = '';
         links.forEach(a => a.style.opacity = '');
+        panels.forEach(el => el.style.opacity = '');
         return;
       }
       const range = Math.max(hero.offsetHeight * .5, 1), p = clamp(cards.scrollTop / range);
       const from = names.map(n => n.getBoundingClientRect()), to = labels.map(l => l.getBoundingClientRect());
       const top = cards.getBoundingClientRect().top, h = cards.clientHeight;
-      const seen = panels.map(el => el.getBoundingClientRect().top - top <= h * .6);
-      const k = seen.lastIndexOf(true);
+      const box = panels.map(el => el.getBoundingClientRect());
+      const k = box.map(r => r.top - top <= h * .6).lastIndexOf(true);
+      // Cards fade in as they rise from the bottom edge and out as they leave through the top (scroll-linked, opacity only)
+      // Symmetric ramp: in starts when a card's top is 5% up from the bottom edge and is full at 25%; out starts when its bottom is 25% from the top and is gone at 5%.
+      panels.forEach((el, i) => el.style.opacity = still.matches ? '' : ease(clamp(Math.min((top + h * .95 - box[i].top) / (h * .2), (box[i].bottom - top - h * .05) / (h * .2)))));
 
       heroBody.style.opacity = 1 - clamp(p * 1.5);
       heroBody.style.pointerEvents = p > .6 ? 'none' : '';

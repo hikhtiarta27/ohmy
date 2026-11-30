@@ -187,7 +187,17 @@
     96%, 100% { opacity: 1; text-decoration: none; }
   }
   @media (prefers-reduced-motion: reduce) { .fo-stamp { animation: none; } .hk-val { animation: none; text-decoration: line-through; opacity: .5; } }
-  /* Hero to left pane: the six names in the hero fly (scroll-driven) into the index under the intro. Transform and opacity only. */
+  /* Lumen preview: words found on a scan get a cyan outline in turn. Cyan is the only accent, used only on "text found". */
+  .mock { --read: 190 90% 30%; --seal: 14 78% 38%; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .mock { --read: 190 80% 60%; --seal: 14 85% 66%; } }
+  :root[data-theme=dark] .mock { --read: 190 80% 60%; --seal: 14 85% 66%; }
+  .lm-w { display: inline-block; padding: 0 .8cqw; border-radius: .5cqw; outline: .3cqw solid hsl(var(--read) / .7); background: hsl(var(--read) / .1); animation: seal 6s ease-out infinite; animation-delay: var(--d, 0s); }
+  /* Seal preview: a hash in wax orange and a Match chip. Wax orange is the only accent, used only on the hash and "match". */
+  .sl-hash { margin: 0; font: 600 1.7cqw/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: hsl(var(--seal)); overflow-wrap: anywhere; }
+  .sl-match { display: inline-flex; align-items: center; gap: .8cqw; align-self: start; padding: .6cqw 1.4cqw; border-radius: 1cqw; border: .25cqw solid hsl(var(--seal)); color: hsl(var(--seal)); font-size: 2cqw; font-weight: 600; animation: seal 6s ease-out infinite; animation-delay: .6s; }
+  .sl-match svg { width: 2cqw; height: 2cqw; }
+  @media (prefers-reduced-motion: reduce) { .lm-w, .sl-match { animation: none; } }
+  /* Hero to left pane: the names in the hero fly (scroll-driven) into the index under the intro. Transform and opacity only. */
   .hero-name, .tool-label { display: inline-block; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
   .hero-name { font-size: clamp(1.75rem, 2.6vw, 2.25rem); }
   .tool-label { font-size: 1rem; }
@@ -240,6 +250,8 @@
           <li><a href="#vigil" class="tool-link"><span class="tool-label">Vigil</span></a></li>
           <li><a href="#folio" class="tool-link"><span class="tool-label">Folio</span></a></li>
           <li><a href="#husk" class="tool-link"><span class="tool-label">Husk</span></a></li>
+          <li><a href="#lumen" class="tool-link"><span class="tool-label">Lumen</span></a></li>
+          <li><a href="#seal" class="tool-link"><span class="tool-label">Seal</span></a></li>
         </ul>
       </nav>
     </div>
@@ -248,7 +260,7 @@
     <!-- Hero: every tool with a one-line hook. Fills the pane on wide screens, then its names fly into the left-pane index as you scroll. -->
     <section id="hero" aria-label="All tools" class="flex flex-col justify-center">
       <div id="heroBody">
-        <p class="rise text-sm font-medium text-muted-foreground" style="--i:1">Six tools, one job each</p>
+        <p class="rise text-sm font-medium text-muted-foreground" style="--i:1">Eight tools, one job each</p>
         <div class="rise relative mt-4" style="--i:2">
           <label for="toolSearch" class="sr-only">Search the tools</label>
           <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -264,6 +276,8 @@
           <li class="transition-opacity duration-200"><a href="#vigil" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:5"><span class="hero-name">Vigil</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">See every change between two PDFs.</span></a></li>
           <li class="transition-opacity duration-200"><a href="#folio" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:6"><span class="hero-name">Folio</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Merge PDFs into one numbered court bundle.</span></a></li>
           <li class="transition-opacity duration-200"><a href="#husk" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:7"><span class="hero-name">Husk</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Strip the hidden details before you send.</span></a></li>
+          <li class="transition-opacity duration-200"><a href="#lumen" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:8"><span class="hero-name">Lumen</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Make a scan searchable and see where each word came from.</span></a></li>
+          <li class="transition-opacity duration-200"><a href="#seal" class="hero-row rise group grid items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:9"><span class="hero-name">Seal</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Prove a file hasn’t changed since you got it.</span></a></li>
         </ul>
       </div>
     </section>
@@ -485,6 +499,80 @@
         </a>
       </div>
     </article>
+    <article id="lumen" class="rise scroll-mt-6 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm" style="--i:8">
+      <!-- Drawn preview of Lumen: a page strip on the left, a scanned page with words being found on the right. -->
+      <div class="mock border-b bg-muted" role="img" aria-label="Lumen with a scan open. The left panel says 4 pages have no text and 1 has text. The page on the right is an invoice scan with the words Invoice, 0042 and the total outlined as text that was found.">
+        <div class="mock-win">
+          <div class="mock-side">
+            <p class="mock-h">Pages</p>
+            <div class="mock-chips" style="flex-direction:column;align-items:stretch">
+              <span class="mock-chip">No text <b>4</b></span>
+              <span class="mock-chip">Has text <b>1</b></span>
+            </div>
+            <span class="mock-btn">Make searchable</span>
+          </div>
+          <div class="mock-view">
+            <div class="mock-page">
+              <p class="mock-title"><span class="lm-w">Invoice</span> <span class="lm-w" style="--d:.4s">0042</span></p>
+              <p class="mock-line"></p><p class="mock-line" style="width:82%"></p>
+              <p class="mock-row">Total due <span class="lm-w" style="--d:.8s">1,250.00</span></p>
+              <p class="mock-line" style="width:64%"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:justify-between">
+        <div class="max-w-xl">
+          <h2 class="text-lg font-semibold">Lumen</h2>
+          <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">Make a scanned PDF searchable. Lumen reads the pages with OCR, adds the words as an invisible layer, and shows you where each word came from.</p>
+          <ul class="mt-4 space-y-1.5 text-sm">
+            <li>Boxes on the page show every recognized word and how sure it was.</li>
+            <li>Search the text, including pages that already had some.</li>
+            <li>The saved file is searched again as a check.</li>
+          </ul>
+        </div>
+        <a href="lumen.html" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow transition-[background-color,transform] duration-150 ease-out hover:bg-primary/90 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+          Open Lumen
+        </a>
+      </div>
+    </article>
+    <article id="seal" class="rise scroll-mt-6 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm" style="--i:9">
+      <!-- Drawn preview of Seal: the files on the left, a hash and the Match result on the right. -->
+      <div class="mock border-b bg-muted" role="img" aria-label="Seal verifying a file. The left panel lists Contract.pdf and Emails.zip. The page on the right shows a SHA-256 hash and a Match result with a tick.">
+        <div class="mock-win">
+          <div class="mock-side">
+            <p class="mock-h">Files</p>
+            <div class="mock-chips" style="flex-direction:column;align-items:stretch">
+              <span class="mock-chip" style="border-color:hsl(var(--primary));box-shadow:0 0 0 1px hsl(var(--primary))">Contract.pdf</span>
+              <span class="mock-chip">Emails.zip</span>
+            </div>
+            <span class="mock-btn">Verify</span>
+          </div>
+          <div class="mock-view">
+            <div class="mock-page">
+              <p class="mock-title">Contract.pdf</p>
+              <p class="mock-row" style="color:#71717a">SHA-256</p>
+              <p class="sl-hash">9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08</p>
+              <p class="sl-match"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Match</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:justify-between">
+        <div class="max-w-xl">
+          <h2 class="text-lg font-semibold">Seal</h2>
+          <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">Fingerprint any file with SHA-256 and get a one-page certificate and a manifest. Later, check a file against a pasted hash or a manifest.</p>
+          <ul class="mt-4 space-y-1.5 text-sm">
+            <li>Works on any file type, in your browser.</li>
+            <li>Certificate PDF, plus a manifest you can check with shasum -c.</li>
+            <li>Verify says whether each file matches, with no hashes shown.</li>
+          </ul>
+        </div>
+        <a href="seal.html" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow transition-[background-color,transform] duration-150 ease-out hover:bg-primary/90 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+          Open Seal
+        </a>
+      </div>
+    </article>
     </div>
 
   </main>
@@ -629,6 +717,8 @@
       /* Vigil  */ ['vigil', 'compare', 'comparison', 'diff', 'difference', 'different', 'change', 'versions', 'version', 'redline', 'side by side', 'overlay', 'bandingkan', 'perbandingan', 'beda', 'perbedaan', 'perubahan', 'revisi'],
       /* Folio  */ ['folio', 'merge', 'combine', 'join', 'bundle', 'court bundle', 'bates', 'bates number', 'exhibit', 'cover sheet', 'index', 'bookmark', 'page number', 'stamp', 'paginate', 'pagination', 'gabung', 'gabungkan', 'bundel', 'nomor halaman', 'lampiran'],
       /* Husk   */ ['husk', 'metadata', 'author', 'hidden', 'hidden data', 'clean', 'scrub', 'strip', 'sanitize', 'sanitise', 'remove metadata', 'comments', 'attachment', 'history', 'leftover', 'before send', 'share safely', 'bersihkan', 'data tersembunyi', 'penulis', 'komentar'],
+      /* Lumen  */ ['lumen', 'ocr', 'scan', 'scanned', 'searchable', 'search', 'text layer', 'recognize', 'recognise', 'read text', 'image pdf', 'photo', 'handwriting', 'cari', 'bisa dicari', 'pindai', 'hasil scan', 'teks'],
+      /* Seal   */ ['seal', 'hash', 'sha', 'sha256', 'checksum', 'fingerprint', 'integrity', 'verify', 'verification', 'authentic', 'tamper', 'unchanged', 'evidence', 'chain of custody', 'certificate', 'manifest', 'proof', 'bukti', 'keaslian', 'verifikasi', 'sidik jari'],
     ];
     const STOP = new Set('a an the to of for in on by my me i we you it is are and or with from want need how can do make get out pdf file files document documents that this be please help before after two one some all what who'.split(' '));
     const words = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
@@ -677,7 +767,7 @@
     function search() {
       const q = box.value.trim();
       const ranked = q ? index.map((a, i) => ({ i, s: score(a, q) })).filter(r => r.s >= 1.5).sort((x, y) => y.s - x.s || x.i - y.i) : [];
-      const narrowed = ranked.length > 0;                                               // no match: keep all six, nothing dimmed
+      const narrowed = ranked.length > 0;                                               // no match: keep all eight, nothing dimmed
       best = narrowed ? ranked[0].i : -1;
       items.forEach((li, i) => {
         const r = ranked.findIndex(x => x.i === i);
@@ -685,7 +775,7 @@
         li.style.opacity = narrowed && r < 0 ? .35 : '';
         dim[i] = narrowed && r < 0;
       });
-      status.textContent = q && !narrowed ? 'No tool for that yet. All six are shown.' : '';                 // only empty results get a message
+      status.textContent = q && !narrowed ? 'No tool for that yet. All eight are shown.' : '';                 // only empty results get a message
       req();
     }
     box.addEventListener('input', search);

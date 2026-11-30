@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen: make scanned PDFs searchable</title>
+<meta name="description" content="Turn a scanned PDF into a searchable one. Lumen reads the text with OCR and adds it as an invisible layer; the page images stay exactly as they are. Runs in your browser; your file is never uploaded.">
+<link rel="canonical" href="https://www.ohmy.web.id/lumen.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<meta name="application-name" content="Oh my">
+<meta name="apple-mobile-web-app-title" content="Oh my">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<!-- Open Graph: Facebook, LinkedIn, WhatsApp, Slack, Discord, Telegram, iMessage, Pinterest -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oh my">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Lumen: make scanned PDFs searchable">
+<meta property="og:description" content="Turn a scanned PDF into a searchable one. Lumen reads the text with OCR and adds it as an invisible layer; the page images stay exactly as they are. Runs in your browser; your file is never uploaded.">
+<meta property="og:url" content="https://www.ohmy.web.id/lumen.html">
+<meta property="og:image" content="https://www.ohmy.web.id/assets/og-lumen.png">
+<meta property="og:image:secure_url" content="https://www.ohmy.web.id/assets/og-lumen.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lumen: make scanned PDFs searchable. Runs in your browser.">
+<!-- Twitter / X -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lumen: make scanned PDFs searchable">
+<meta name="twitter:description" content="Turn a scanned PDF into a searchable one. Lumen reads the text with OCR and adds it as an invisible layer; the page images stay exactly as they are. Runs in your browser; your file is never uploaded.">
+<meta name="twitter:image" content="https://www.ohmy.web.id/assets/og-lumen.png">
+<meta name="twitter:image:alt" content="Lumen: make scanned PDFs searchable. Runs in your browser.">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Lumen",
+  "url": "https://www.ohmy.web.id/lumen.html",
+  "description": "Turn a scanned PDF into a searchable one. Lumen reads the text with OCR and adds it as an invisible layer; the page images stay exactly as they are. Runs in your browser; your file is never uploaded.",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any (web browser)",
+  "browserRequirements": "Requires JavaScript",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Oh my",
+    "url": "https://www.ohmy.web.id/"
+  }
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap">
+<script src="config.js"></script>
+<script>
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['var(--font-brand)'], mono: ['var(--font-brand)'] },
+        colors: {
+          border: 'hsl(var(--border))', input: 'hsl(var(--input))', ring: 'hsl(var(--ring))',
+          background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
+          primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
+          muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
+          accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
+        },
+        borderColor: { DEFAULT: 'hsl(var(--border))' },
+        borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
+      },
+    },
+  };
+</script>
+<style>
+  :root {
+    --background: 0 0% 100%; --foreground: 240 10% 3.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%;
+    --accent: 240 4.8% 95.9%; --accent-foreground: 240 5.9% 10%;
+    --border: 240 5.9% 90%; --input: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --radius: 0.5rem;
+    /* The one accent: "text found". Used only on ticks, counts, the word boxes and the search hits, never in the chrome. */
+    --read: 190 90% 30%;
+    /* The page is always white, so the boxes on it keep one dark cyan in both themes. */
+    --readpage: 190 90% 28%;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) {
+      --background: 240 10% 3.9%; --foreground: 0 0% 98%;
+      --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+      --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%;
+      --accent: 240 3.7% 15.9%; --accent-foreground: 0 0% 98%;
+      --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+      --read: 190 80% 60%;
+    }
+    :root:not([data-theme=light]) .icon-moon { display: none; }
+    :root:not([data-theme=light]) .icon-sun { display: block; }
+  }
+  :root[data-theme=dark] {
+    --background: 240 10% 3.9%; --foreground: 0 0% 98%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%;
+    --accent: 240 3.7% 15.9%; --accent-foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --read: 190 80% 60%;
+  }
+  :root[data-theme=dark] .icon-moon { display: none; }
+  :root[data-theme=dark] .icon-sun { display: block; }
+  .icon-sun { display: none; }
+  html { color-scheme: light dark; }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark] { color-scheme: dark; }
+  .brand { font-family: "Instrument Serif", Georgia, serif; font-style: italic; letter-spacing: -.01em; }
+
+  .read { color: hsl(var(--read)); }
+  .count { display: inline-flex; min-width: 1.25rem; justify-content: center; border-radius: 9999px; background: hsl(var(--read) / .12); padding: 0 .4rem; font-size: 11px; font-weight: 600; line-height: 1.25rem; color: hsl(var(--read)); }
+
+  /* Pages */
+  .page { position: relative; margin: 0 auto 20px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .15), 0 0 0 1px rgb(0 0 0 / .06); }
+  .page canvas { display: block; width: 100%; height: 100%; }
+  .page .shimmer { position: absolute; inset: 0; background: linear-gradient(100deg, #fff 30%, #f1f1f3 50%, #fff 70%) 0 0 / 300% 100%; animation: shimmer 1.4s ease-in-out infinite; }
+  .page .holder canvas { transition: opacity .3s ease-out; }
+  .page .holder canvas.loading { opacity: 0; }
+  @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  .ov { position: absolute; inset: 0; pointer-events: none; }
+  /* A recognized word: outline strength follows confidence. Under 70% the box is dashed and grey, so it reads as "check this". */
+  .wd { position: absolute; pointer-events: auto; cursor: pointer; border-radius: 2px; outline: 1px solid hsl(var(--readpage) / .9); background: hsl(var(--readpage) / .07); transition: background-color .12s ease-out; }
+  .wd[data-t=mid] { outline-color: hsl(var(--readpage) / .5); }
+  .wd[data-t=low] { outline: 1.5px dashed #52525b; background: rgb(82 82 91 / .08); }
+  .wd:hover, .wd:focus-visible { background: hsl(var(--readpage) / .22); outline-width: 2px; }
+  .wd:focus-visible { outline-offset: 1px; }
+  .wd.sel { background: hsl(var(--readpage) / .3); outline: 2px solid #111; }
+  #pages[data-words=false] .wd { display: none; }
+  .hl { position: absolute; border-radius: 2px; background: hsl(var(--readpage) / .28); outline: 2px solid hsl(var(--readpage)); }
+  .hl.cur { background: hsl(var(--readpage) / .42); outline-color: #111; box-shadow: 0 0 0 4px hsl(var(--readpage) / .35); }
+  .pbadge { position: absolute; left: 8px; top: 8px; z-index: 2; pointer-events: none; display: inline-flex; align-items: center; gap: 4px; border-radius: 9999px; border: 1px solid rgb(0 0 0 / .12); background: rgb(255 255 255 / .94); padding: 2px 8px; font-size: 11px; line-height: 16px; color: #52525b; }
+  .pbadge[data-k=found] { color: hsl(var(--readpage)); border-color: hsl(var(--readpage) / .45); font-weight: 500; }
+  .pbadge[data-k=low] { border-style: dashed; color: #3f3f46; }
+  .pbadge[data-k=doing] { color: #111; border-color: #111; }
+  .pbadge[data-hide=true] { display: none; }
+
+  /* Page strip: one square per page. Filled = has text, outline = no text yet, solid dark = being read now. */
+  .map { display: flex; flex-wrap: wrap; gap: 3px; }
+  .map i { display: block; width: 10px; height: 10px; border-radius: 2px; border: 1px solid hsl(var(--muted-foreground) / .55); cursor: pointer; transition: background-color .15s ease-out, border-color .15s ease-out; }
+  .map[data-size=l] i { width: 14px; height: 14px; border-radius: 3px; }
+  .map i[data-s=has], .map i[data-s=done] { background: hsl(var(--read)); border-color: hsl(var(--read)); }
+  .map i[data-s=doing] { background: hsl(var(--primary)); border-color: hsl(var(--primary)); }
+  .map i[data-s=none] { background: hsl(var(--muted-foreground) / .3); border-color: transparent; }
+  .map i[data-s=fail] { border-style: dashed; border-color: hsl(var(--foreground)); }
+  .map i[data-off=true] { opacity: .35; }
+  .map i[data-cur=true] { box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 3px hsl(var(--foreground)); }
+  .key { display: inline-block; width: 9px; height: 9px; border-radius: 2px; border: 1px solid hsl(var(--muted-foreground) / .55); vertical-align: -1px; }
+  .key.on { background: hsl(var(--read)); border-color: hsl(var(--read)); }
+
+  /* Segmented choice: one highlight slides between the options (same as Penned's Check / Cross) */
+  .seg { --i: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 4px; padding: 4px; border-radius: .5rem; background: hsl(var(--muted)); }
+  .seg-pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n)); border-radius: calc(var(--radius) - 2px);
+              background: hsl(var(--background)); box-shadow: 0 1px 2px rgba(0,0,0,.08); transform: translateX(calc(var(--i) * (100% + 4px))); transition: transform .2s ease-out; }
+
+  /* Reveal: a switch opens its fields by growing from zero height while they fade and slide in; closing is quicker. */
+  .reveal { display: grid; grid-template-rows: 0fr; visibility: hidden; margin-inline: -4px; transition: grid-template-rows .2s ease-in, visibility 0s linear .2s; }
+  .reveal[data-open=true] { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .25s ease-out, visibility 0s; }
+  .reveal-inner { min-height: 0; overflow: hidden; }
+  .reveal-body { padding: var(--pt, 4px) 4px 4px; opacity: 0; transform: translateY(-8px); transition: opacity .15s ease-in, transform .2s ease-in; }
+  .reveal[data-open=true] .reveal-body { opacity: 1; transform: none; transition: opacity .25s ease-out .05s, transform .25s ease-out; }
+
+  #sidebar[data-ready=false] .ctl { opacity: .6; pointer-events: none; }
+  #opts[inert] { opacity: .6; }
+  /* After a run the search comes first; before it, the options do. */
+  #side { display: flex; flex-direction: column; }
+  #secWord { order: -6; }                                   /* when a word is selected it shows at the top, where it can be seen */
+  #sidebar[data-phase=running] #secRun { order: -5; }
+  #sidebar[data-phase=done] #secResult { order: -1; }
+  /* Search results in the pane: same rows as Vigil's Changes pane */
+  .hrow { display: block; width: 100%; border-radius: 6px; padding: 8px 10px; text-align: left; transition: background-color .15s ease-out, transform .15s ease-out;
+          animation: row-in .22s ease-out both; animation-delay: calc(min(var(--i, 0), 10) * 30ms); }
+  .hrow:hover, .hrow[data-on=true] { background: hsl(var(--accent)); }
+  .hrow[aria-current=true] { box-shadow: inset 0 0 0 1.5px hsl(var(--read)); }
+  .hrow:active { transform: scale(.985); }
+  .hrow:focus-visible { outline: none; box-shadow: 0 0 0 1px hsl(var(--ring)); }
+  @keyframes row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .hl.hov { background: hsl(var(--readpage) / .42); outline-color: #111; box-shadow: 0 0 0 4px hsl(var(--readpage) / .35); }
+  mark.q { background: hsl(var(--read) / .18); color: inherit; border-radius: 2px; }
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details[open] > summary .chev { transform: rotate(180deg); }
+  .bar > i { display: block; height: 100%; background: hsl(var(--primary)); transition: width .2s ease-out; }
+  @media (prefers-reduced-motion: reduce) {
+    .page .shimmer, .hrow { animation: none !important; }
+    .reveal, .seg-pill, .map i, .wd, .bar > i { transition: none !important; }
+    .reveal-body { transform: none !important; transition: opacity .12s !important; }
+  }
+
+  /* Dismissable sidebar: width eases on desktop, height on mobile */
+  #sidebar { overflow: hidden; transition: max-height .25s ease-out, width .25s ease-out, opacity .2s ease-out; }
+  #sidebar > div { min-width: 19rem; }
+  @media (max-width: 767px) { #sidebar > div { min-width: 0; } }
+  #sidebar[data-open=false] { max-height: 0 !important; opacity: 0; visibility: hidden; border-width: 0;
+    transition: max-height .2s ease-in, width .2s ease-in, opacity .15s ease-in, visibility 0s linear .2s; }
+  @media (min-width: 768px) { #sidebar[data-open=false] { width: 0 !important; max-height: none !important; } }
+  @media (prefers-reduced-motion: reduce) { #sidebar { transition: none !important; } }
+</style>
+<style type="text/tailwindcss">
+  @layer components {
+    .btn { @apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50; }
+    .btn-primary { @apply bg-primary text-primary-foreground shadow hover:bg-primary/90; }
+    .btn-outline { @apply border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground; }
+    .btn-icon { @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-[background-color,transform] duration-150 ease-out hover:bg-accent active:scale-[0.92] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40 disabled:pointer-events-none; }
+    .h { @apply text-sm font-semibold text-foreground; }
+  }
+</style>
+</head>
+<body class="h-screen overflow-hidden bg-background font-sans text-foreground antialiased">
+<h1 class="sr-only">Lumen: make scanned PDFs searchable</h1>
+<div class="flex h-full flex-col">
+
+  <header class="flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3 sm:gap-3 sm:px-4">
+    <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+      <button id="sidebarBtn" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar" class="btn-icon -ml-1">
+        <svg  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+      </button>
+      <a href="index.html" class="flex shrink-0 items-center gap-2" aria-label="Lumen home">
+        <div class="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground">
+          <svg  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8h8"/><path d="M7 12h10"/><path d="M7 16h6"/></svg>
+        </div>
+        <span class="brand whitespace-nowrap text-2xl leading-none">Lumen</span>
+        <span id="tagline" class="ml-1 hidden text-xs text-muted-foreground lg:inline">Make scans searchable</span>
+      </a>
+    </div>
+    <div id="fileInfo" class="hidden min-w-0 flex-1 items-center gap-3 sm:data-[ready=true]:flex">
+      <div class="h-4 w-px bg-border"></div>
+      <span id="fileLabel" class="min-w-0 truncate text-sm text-muted-foreground"></span>
+    </div>
+    <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      <span class="hidden items-center gap-1.5 text-xs text-muted-foreground xl:inline-flex">
+        <svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+        Your file never leaves this browser
+      </span>
+      <button id="openBtn" type="button" class="btn btn-outline px-2.5 sm:px-3" aria-label="Open PDF">
+        <svg  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+        <span class="hidden sm:inline">Open PDF</span>
+      </button>
+      <button id="mainBtn" type="button" disabled class="btn btn-primary px-2.5 sm:px-3" title="Open a PDF first">
+        <span id="mainIcon" class="hidden sm:inline" aria-hidden="true"><svg  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg></span>
+        <span id="mainLabel">Make searchable</span>
+      </button>
+      <button id="themeBtn" type="button" class="btn-icon" aria-label="Toggle light or dark mode" title="Toggle light or dark mode">
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+    <input type="file" id="fileInput" accept="application/pdf" class="sr-only">
+  </header>
+
+  <div class="flex min-h-0 flex-1 flex-col md:flex-row">
+
+    <aside id="sidebar" data-ready="false" data-open="true" data-phase="empty" class="flex max-h-[45vh] shrink-0 flex-col border-b md:max-h-none md:w-80 md:border-b-0 md:border-r">
+      <div class="flex min-h-0 flex-1 flex-col">
+      <div id="side" class="min-h-0 flex-1 gap-6 overflow-y-auto p-4">
+
+        <p id="intro" class="text-sm leading-relaxed text-muted-foreground">A scan is a picture of text, so it cannot be searched. Open one: Lumen reads the words, adds them as an invisible layer and shows you where each one came from.</p>
+
+        <p id="err" class="hidden rounded-md border bg-muted p-3 text-sm" role="alert"></p>
+
+        <!-- What is in the file -->
+        <section id="secScan" class="hidden space-y-3 rounded-md border bg-muted/50 p-3">
+          <div>
+            <p id="scanHead" class="text-sm font-semibold" aria-live="polite"></p>
+            <p id="scanSub" class="mt-0.5 text-xs leading-relaxed text-muted-foreground"></p>
+          </div>
+          <div id="map" class="map" role="img" aria-label="One square for each page"></div>
+          <p class="text-xs text-muted-foreground"><span class="key on" aria-hidden="true"></span> Has text <span class="mx-1.5" aria-hidden="true">·</span> <span class="key" aria-hidden="true"></span> No text yet</p>
+        </section>
+
+        <!-- What to read -->
+        <section id="opts" class="ctl space-y-4">
+          <h2 class="h">What to read</h2>
+          <div class="flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <label for="skipOn" class="text-[13px] font-medium leading-snug text-muted-foreground">Skip pages that already have text</label>
+              <p class="text-xs text-muted-foreground">Turn off to read every page. Pages with text then get a second, invisible copy.</p>
+            </div>
+            <button id="skipOn" type="button" role="switch" aria-checked="true" data-state="checked"
+                    class="inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=unchecked]:border-muted-foreground data-[state=unchecked]:bg-background">
+              <span data-state="checked" class="group pointer-events-none grid h-4 w-4 place-items-center rounded-full shadow-lg transition-[transform,background-color] data-[state=checked]:translate-x-4 data-[state=checked]:bg-background data-[state=unchecked]:translate-x-0 data-[state=unchecked]:bg-muted-foreground"><svg class="hidden h-3 w-3 text-primary group-data-[state=checked]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            </button>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <label for="rangeOn" class="text-[13px] font-medium leading-snug text-muted-foreground">Only some pages</label>
+              <p class="text-xs text-muted-foreground">Name the pages to read, such as the first few to try it out.</p>
+            </div>
+            <button id="rangeOn" type="button" role="switch" aria-checked="false" data-state="unchecked" data-reveals="rangeFields"
+                    class="inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=unchecked]:border-muted-foreground data-[state=unchecked]:bg-background">
+              <span data-state="unchecked" class="group pointer-events-none grid h-4 w-4 place-items-center rounded-full shadow-lg transition-[transform,background-color] data-[state=checked]:translate-x-4 data-[state=checked]:bg-background data-[state=unchecked]:translate-x-0 data-[state=unchecked]:bg-muted-foreground"><svg class="hidden h-3 w-3 text-primary group-data-[state=checked]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            </button>
+          </div>
+          <div id="rangeFields" class="reveal !mt-0" data-open="false" inert><div class="reveal-inner"><div class="reveal-body space-y-2" style="--pt:12px">
+            <label for="rangeText" class="text-[13px] font-medium leading-none text-muted-foreground">Pages</label>
+            <input id="rangeText" type="text" autocomplete="off" spellcheck="false" maxlength="200" placeholder="1-5, 9, 12-14" aria-describedby="rangeErr" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+            <p id="rangeErr" class="hidden text-xs text-foreground" role="alert"></p>
+          </div></div></div>
+
+          <div class="h-px bg-border"></div>
+
+          <div class="flex items-center justify-between gap-3">
+            <span id="langLabel" class="text-[13px] font-medium leading-none text-muted-foreground">Language</span>
+            <div class="w-40">
+              <button id="langBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="langList" aria-labelledby="langLabel langName"
+                      class="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-left text-sm shadow-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+                <span id="langName" class="truncate"></span>
+                <svg class="shrink-0 text-muted-foreground transition-transform duration-150" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div id="langList" role="listbox" tabindex="-1" aria-labelledby="langLabel"
+                   class="fixed z-40 hidden overflow-y-auto rounded-md border bg-background p-1 text-sm text-foreground shadow-md focus-visible:outline-none"></div>
+            </div>
+          </div>
+          <div class="flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <label for="lang2On" class="text-[13px] font-medium leading-snug text-muted-foreground">Also look for a second language</label>
+              <p class="text-xs text-muted-foreground">For mixed documents. Slower, and a little less sure of each word.</p>
+            </div>
+            <button id="lang2On" type="button" role="switch" aria-checked="false" data-state="unchecked" data-reveals="lang2Fields"
+                    class="inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=unchecked]:border-muted-foreground data-[state=unchecked]:bg-background">
+              <span data-state="unchecked" class="group pointer-events-none grid h-4 w-4 place-items-center rounded-full shadow-lg transition-[transform,background-color] data-[state=checked]:translate-x-4 data-[state=checked]:bg-background data-[state=unchecked]:translate-x-0 data-[state=unchecked]:bg-muted-foreground"><svg class="hidden h-3 w-3 text-primary group-data-[state=checked]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            </button>
+          </div>
+          <div id="lang2Fields" class="reveal !mt-0" data-open="false" inert><div class="reveal-inner"><div class="reveal-body space-y-4" style="--pt:12px">
+            <div class="flex items-center justify-between gap-3">
+            <span id="lang2Label" class="text-[13px] font-medium leading-none text-muted-foreground">Second language</span>
+            <div class="w-40">
+              <button id="lang2Btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="lang2List" aria-labelledby="lang2Label lang2Name"
+                      class="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-left text-sm shadow-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+                <span id="lang2Name" class="truncate"></span>
+                <svg class="shrink-0 text-muted-foreground transition-transform duration-150" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div id="lang2List" role="listbox" tabindex="-1" aria-labelledby="lang2Label"
+                   class="fixed z-40 hidden overflow-y-auto rounded-md border bg-background p-1 text-sm text-foreground shadow-md focus-visible:outline-none"></div>
+            </div>
+          </div>
+          </div></div></div>
+
+          <div class="space-y-2">
+            <span id="dpiLabel" class="text-[13px] font-medium leading-none text-muted-foreground">Resolution</span>
+            <div id="dpi" role="radiogroup" aria-labelledby="dpiLabel" aria-describedby="dpiNote" class="seg w-full" style="--n:3"><span class="seg-pill" aria-hidden="true"></span><button type="button" role="radio" data-value="150" aria-checked="false" tabindex="-1" class="relative z-10 inline-flex h-8 items-center justify-center rounded-md text-xs font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground">150 dpi</button><button type="button" role="radio" data-value="200" aria-checked="true" tabindex="0" class="relative z-10 inline-flex h-8 items-center justify-center rounded-md text-xs font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground">200 dpi</button><button type="button" role="radio" data-value="300" aria-checked="false" tabindex="-1" class="relative z-10 inline-flex h-8 items-center justify-center rounded-md text-xs font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground">300 dpi</button></div>
+            <p id="dpiNote" class="text-xs text-muted-foreground"></p>
+          </div>
+          <p id="summary" class="text-xs font-medium" aria-live="polite"></p>
+        </section>
+
+        <!-- Progress -->
+        <section id="secRun" class="hidden space-y-3 rounded-md border p-3">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="h">Reading</h2>
+            <button id="cancelBtn" type="button" class="btn btn-outline h-8 px-2.5 text-xs">Cancel</button>
+          </div>
+          <div id="bar" class="bar h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Reading pages" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i style="width:0"></i></div>
+          <p id="runStatus" class="text-xs text-muted-foreground" aria-live="polite"></p>
+        </section>
+
+        <!-- Selected word (shown only while a word on the page is selected) -->
+        <section id="secWord" class="hidden space-y-2 rounded-md border p-3" aria-live="polite">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="h">Selected word</h2>
+            <button id="wordClose" type="button" class="btn-icon h-6 w-6" aria-label="Clear selected word" title="Clear"><svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </div>
+          <p id="wordText" class="break-all text-lg font-semibold leading-tight"></p>
+          <dl id="wordMeta" class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs"></dl>
+        </section>
+
+        <!-- Result -->
+        <section id="secResult" class="hidden space-y-3 rounded-md border p-3" aria-live="polite">
+          <p id="resTitle" class="flex items-center gap-2 text-sm font-semibold"></p>
+          <p id="resMeta" class="break-all text-xs text-muted-foreground"></p>
+          <dl id="resStats" class="grid grid-cols-2 gap-x-3 gap-y-2.5 text-sm"></dl>
+          <ul id="resChecks" class="space-y-1.5 text-xs leading-relaxed"></ul>
+          <p class="text-xs text-muted-foreground">Changing a setting below starts a new job.</p>
+        </section>
+
+        <details class="rounded-md border p-3 text-xs leading-relaxed text-muted-foreground">
+          <summary class="flex items-center justify-between gap-2 text-sm font-medium text-foreground">Limits
+            <svg class="chev shrink-0 transition-transform duration-150" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <ul class="mt-2 list-disc space-y-1.5 pl-4">
+            <li>OCR is not a transcript. It misreads letters, most often in small print, stamps and tables. Handwriting and poor scans are mostly not read.</li>
+            <li>The image is the source of truth. If a figure or a name matters, read it on the page.</li>
+            <li>Pages scanned sideways or upside down are not turned upright first.</li>
+            <li>Digital signatures will not validate, because the file is rewritten. A password-protected file is saved without its password.</li>
+            <li>It runs on your device, so a long file takes a while. Keep this tab open.</li>
+            <li>Your file is not uploaded. The OCR engine and language data download once from a CDN and are then cached.</li>
+          </ul>
+        </details>
+      </div>
+      </div>
+    </aside>
+
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
+      <main id="viewer" class="relative min-h-0 min-w-0 flex-1 overflow-auto bg-muted/60">
+        <div id="toolbar" class="pointer-events-none sticky left-0 top-0 z-30 hidden flex-col items-center gap-2 p-3">
+          <div class="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border bg-background/95 p-1 shadow-sm backdrop-blur">
+            <button id="zoomOut" type="button" title="Zoom out" aria-label="Zoom out" class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 aria-[pressed=true]:bg-accent aria-[pressed=true]:text-accent-foreground"><svg  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/></svg></button>
+            <button id="zoomReset" type="button" title="Reset zoom" class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 aria-[pressed=true]:bg-accent aria-[pressed=true]:text-accent-foreground w-14 justify-center tabular-nums">100%</button>
+            <button id="zoomIn" type="button" title="Zoom in" aria-label="Zoom in" class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 aria-[pressed=true]:bg-accent aria-[pressed=true]:text-accent-foreground"><svg  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M11 8v6"/></svg></button>
+            <div class="mx-1 h-5 w-px shrink-0 bg-border"></div>
+            <button id="wordsBtn" type="button" aria-label="Show recognized text" aria-pressed="false" disabled title="Run Make searchable first" class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 aria-[pressed=true]:bg-accent aria-[pressed=true]:text-accent-foreground shrink-0"><svg  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><path d="M8 12h8"/></svg><span class="hidden min-[1500px]:inline">Show recognized text</span></button>
+            <button id="paneBtn" type="button" aria-label="Search the text" aria-expanded="false" aria-controls="pane" title="Search the text" class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 aria-[pressed=true]:bg-accent aria-[pressed=true]:text-accent-foreground shrink-0"><svg  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="hidden min-[1500px]:inline">Search &amp; text</span></button>
+            <span id="pageInd" class="hidden shrink-0 px-2 text-xs tabular-nums text-muted-foreground min-[1500px]:inline"></span>
+          </div>
+        </div>
+
+        <div id="pages" data-words="false" class="px-4 pb-5 pt-0"></div>
+
+        <label id="drop" for="fileInput" class="absolute inset-4 grid cursor-pointer place-items-center rounded-xl border-2 border-dashed border-input text-center transition-colors hover:bg-accent/50 focus-within:ring-2 focus-within:ring-ring">
+          <div class="max-w-sm space-y-2 px-6">
+            <svg class="mx-auto text-muted-foreground" stroke-width="1.5" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+            <p id="dropTitle" class="text-base font-medium">Drop a scanned PDF here, or click to choose</p>
+            <p class="text-sm text-muted-foreground">Up to about 100 MB. Lumen finds the pages with no text, reads them on this device and adds the words as an invisible layer. Nothing is uploaded.</p>
+          </div>
+        </label>
+      </main>
+
+      <aside id="pane" aria-label="Search" class="hidden max-h-[42%] shrink-0 flex-col border-t bg-background md:max-h-none md:w-80 md:border-l md:border-t-0 lg:w-96">
+        <div class="flex items-center justify-between gap-2 border-b px-4 py-2">
+          <h2 class="h">Search</h2>
+          <button id="paneClose" type="button" class="btn-icon shrink-0" aria-label="Close the pane" title="Close"><svg  width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+
+        <div class="flex min-h-0 flex-1 flex-col">
+          <div class="space-y-2 border-b p-3">
+            <div class="relative">
+              <svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="q" type="text" autocomplete="off" spellcheck="false" disabled aria-label="Search the recognized text" aria-describedby="searchHint" placeholder="Search the text" class="h-9 w-full rounded-md border border-input bg-transparent pl-8 pr-3 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
+            </div>
+            <p id="searchHint" class="text-xs leading-relaxed text-muted-foreground"></p>
+            <div id="hitBar" class="hidden items-center justify-between gap-2">
+              <p id="hitCount" class="text-xs text-muted-foreground" aria-live="polite"></p>
+              <div class="flex items-center gap-1">
+                <button id="prevHit" type="button" class="btn-icon" aria-label="Previous result" title="Previous (Shift+Enter)"><svg  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+                <button id="nextHit" type="button" class="btn-icon" aria-label="Next result" title="Next (Enter)"><svg  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <ul id="hits" class="min-h-0 flex-1 space-y-1 overflow-y-auto p-2" aria-label="Search results"></ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<div id="tip" role="tooltip" class="pointer-events-none fixed z-50 hidden max-w-[16rem] rounded-md border bg-background px-2 py-1 text-xs shadow-md"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="lumen.js"></script>
+</body>
+</html>

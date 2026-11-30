@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seal: fingerprint files and prove they have not changed</title>
+<meta name="description" content="Fingerprint any file with SHA-256, get a one-page integrity certificate and a manifest, and later check a file against a recorded hash. Runs in your browser; your files are never uploaded.">
+<link rel="canonical" href="https://www.ohmy.web.id/seal.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<meta name="application-name" content="Oh my">
+<meta name="apple-mobile-web-app-title" content="Oh my">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<!-- Open Graph: Facebook, LinkedIn, WhatsApp, Slack, Discord, Telegram, iMessage, Pinterest -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oh my">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Seal: fingerprint files and prove they have not changed">
+<meta property="og:description" content="Fingerprint any file with SHA-256, get a one-page integrity certificate and a manifest, and later check a file against a recorded hash. Runs in your browser; your files are never uploaded.">
+<meta property="og:url" content="https://www.ohmy.web.id/seal.html">
+<meta property="og:image" content="https://www.ohmy.web.id/assets/og-seal.png">
+<meta property="og:image:secure_url" content="https://www.ohmy.web.id/assets/og-seal.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Seal: fingerprint files and prove they have not changed. Runs in your browser.">
+<!-- Twitter / X -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Seal: fingerprint files and prove they have not changed">
+<meta name="twitter:description" content="Fingerprint any file with SHA-256, get a one-page integrity certificate and a manifest, and later check a file against a recorded hash. Runs in your browser; your files are never uploaded.">
+<meta name="twitter:image" content="https://www.ohmy.web.id/assets/og-seal.png">
+<meta name="twitter:image:alt" content="Seal: fingerprint files and prove they have not changed. Runs in your browser.">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Seal",
+  "url": "https://www.ohmy.web.id/seal.html",
+  "description": "Fingerprint any file with SHA-256, get a one-page integrity certificate and a manifest, and later check a file against a recorded hash. Runs in your browser; your files are never uploaded.",
+  "applicationCategory": "SecurityApplication",
+  "operatingSystem": "Any (web browser)",
+  "browserRequirements": "Requires JavaScript",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Oh my",
+    "url": "https://www.ohmy.web.id/"
+  }
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap">
+<script src="config.js"></script>
+<script>
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['var(--font-brand)'], mono: ['var(--font-brand)'] },
+        colors: {
+          border: 'hsl(var(--border))', input: 'hsl(var(--input))', ring: 'hsl(var(--ring))',
+          background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
+          primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
+          muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
+          accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
+        },
+        borderColor: { DEFAULT: 'hsl(var(--border))' },
+        borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
+      },
+    },
+  };
+</script>
+<style>
+  :root {
+    --background: 0 0% 100%; --foreground: 240 10% 3.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%;
+    --accent: 240 4.8% 95.9%; --accent-foreground: 240 5.9% 10%;
+    --border: 240 5.9% 90%; --input: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --radius: 0.5rem;
+    /* The one accent: "this is sealed / this matches". Used only on the hash text, the match chip and the result ticks, never in the chrome. */
+    --seal: 14 78% 38%;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) {
+      --background: 240 10% 3.9%; --foreground: 0 0% 98%;
+      --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+      --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%;
+      --accent: 240 3.7% 15.9%; --accent-foreground: 0 0% 98%;
+      --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+      --seal: 14 85% 66%;
+    }
+    :root:not([data-theme=light]) .icon-moon { display: none; }
+    :root:not([data-theme=light]) .icon-sun { display: block; }
+  }
+  :root[data-theme=dark] {
+    --background: 240 10% 3.9%; --foreground: 0 0% 98%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%;
+    --accent: 240 3.7% 15.9%; --accent-foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --seal: 14 85% 66%;
+  }
+  :root[data-theme=dark] .icon-moon { display: none; }
+  :root[data-theme=dark] .icon-sun { display: block; }
+  .icon-sun { display: none; }
+  html { color-scheme: light dark; }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark] { color-scheme: dark; }
+  .brand { font-family: "Instrument Serif", Georgia, serif; font-style: italic; letter-spacing: -.01em; }
+
+  /* The brand font is aliased to font-mono in the Tailwind config, so hashes name a real monospace stack. */
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  /* A hash is shown in groups of 8, four to a line. Each group is its own box with no spaces between them, so a mouse selection copies the bare hash. */
+  .hash { display: grid; grid-template-columns: repeat(4, max-content); column-gap: .9ch; row-gap: 2px; justify-content: start; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.5; font-weight: 500; letter-spacing: .01em; color: hsl(var(--seal)); }
+  .seal { color: hsl(var(--seal)); }
+
+  /* Result chips: always an icon and words. The match chip carries the accent; the others are monochrome, and "does not match" is the heaviest. */
+  .chip { display: inline-flex; align-items: center; gap: .375rem; border-radius: .375rem; padding: .2rem .5rem; font-size: 12px; font-weight: 600; line-height: 1.25rem; white-space: nowrap; }
+  .chip-ok { background: hsl(var(--seal) / .12); color: hsl(var(--seal)); }
+  .chip-bad { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+  .chip-neutral { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+  .card-bad { border: 2px solid hsl(var(--foreground)); }
+
+  /* Segmented choice: one highlight slides between the options (same as Penned's Check / Cross) */
+  .seg { --i: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 4px; padding: 4px; border-radius: .5rem; background: hsl(var(--muted)); }
+  .seg-pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n)); border-radius: calc(var(--radius) - 2px);
+              background: hsl(var(--background)); box-shadow: 0 1px 2px rgba(0,0,0,.08); transform: translateX(calc(var(--i) * (100% + 4px))); transition: transform .2s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .seg-pill { transition: none !important; } }
+
+  .dropzone { border-color: hsl(var(--muted-foreground) / .45); }
+  .dropzone.over { border-color: hsl(var(--primary)); background: hsl(var(--accent)); }
+  #expected.over { box-shadow: 0 0 0 2px hsl(var(--primary)); background: hsl(var(--accent)); }
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details[open] > summary .chev { transform: rotate(180deg); }
+  .bar > i { display: block; height: 100%; background: hsl(var(--primary)); transition: width .2s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; background: hsl(var(--muted)); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+</style>
+<style type="text/tailwindcss">
+  @layer components {
+    .btn { @apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50; }
+    .btn-primary { @apply bg-primary text-primary-foreground shadow hover:bg-primary/90; }
+    .btn-outline { @apply border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground; }
+    .btn-icon { @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-[background-color,transform] duration-150 ease-out hover:bg-accent active:scale-[0.92] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30; }
+    .h { @apply text-sm font-medium text-foreground; }
+    .field { @apply h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring; }
+    .lbl { @apply text-[13px] font-medium leading-none text-muted-foreground; }
+    .seg-btn { @apply relative z-10 inline-flex h-8 items-center justify-center rounded-md text-sm font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground; }
+  }
+</style>
+</head>
+<body class="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased">
+
+<header class="flex h-14 items-center justify-between gap-3 border-b px-4">
+  <a href="index.html" class="flex items-center gap-2" aria-label="Seal home">
+    <div class="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg>
+    </div>
+    <span class="brand whitespace-nowrap text-2xl leading-none">Seal</span>
+    <span class="ml-1 hidden text-xs text-muted-foreground sm:inline">Fingerprint and verify files</span>
+  </a>
+  <div class="flex items-center gap-2">
+    <span class="hidden items-center gap-1.5 text-xs text-muted-foreground md:inline-flex">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+      Your files never leave this browser
+    </span>
+    <button id="themeBtn" type="button" class="btn-icon" aria-label="Toggle light or dark mode" title="Toggle light or dark mode">
+      <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="mx-auto grid w-full max-w-5xl flex-1 content-start gap-10 px-4 py-8 lg:grid-cols-12 lg:gap-12 lg:py-12">
+
+  <section class="min-w-0 space-y-6 lg:col-span-7" aria-label="File sealer and verifier">
+    <div>
+      <h1 class="text-balance text-3xl font-semibold leading-tight tracking-tight">Prove a file has not changed.</h1>
+      <p class="mt-3 text-sm leading-relaxed text-muted-foreground">Seal works out a SHA-256 fingerprint of any file, writes a one-page certificate and a manifest you can check on the command line, and later tells you whether a file still matches what was recorded.</p>
+    </div>
+
+    <div>
+      <span id="modeLabel" class="sr-only">What do you want to do</span>
+      <div id="mode" role="radiogroup" aria-labelledby="modeLabel" class="seg w-full sm:w-80" style="--n:2"><span class="seg-pill" aria-hidden="true"></span><button type="button" role="radio" data-value="seal" aria-checked="true" tabindex="0" class="seg-btn">Seal files</button><button type="button" role="radio" data-value="verify" aria-checked="false" tabindex="-1" class="seg-btn">Verify a file</button></div>
+    </div>
+
+    <!-- ===== Seal files ===== -->
+    <div id="panelSeal" class="space-y-6">
+      <button id="dropSeal" type="button" class="dropzone flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-10 text-center transition-colors duration-150 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+        <span class="text-sm font-medium">Drop files here, or click to choose</span>
+        <span class="text-xs text-muted-foreground">Any file type, up to 100 files. They stay on your device.</span>
+      </button>
+      <input type="file" id="fileSeal" multiple class="sr-only" tabindex="-1">
+      <p id="errSeal" class="hidden rounded-md border bg-muted p-3 text-sm" role="alert"></p>
+
+      <div id="sealWrap" class="hidden space-y-2">
+        <div class="flex items-center justify-between gap-3">
+          <p id="sealHead" class="h" aria-live="polite"></p>
+          <div class="flex items-center gap-1">
+            <button id="sealCancel" type="button" class="btn btn-outline hidden h-8 px-2.5 text-xs">Cancel</button>
+            <button id="sealClear" type="button" class="btn btn-outline h-8 px-2.5 text-xs">Clear all</button>
+          </div>
+        </div>
+        <p class="text-xs leading-relaxed text-muted-foreground">Last-modified times come from your computer and can be edited. They are shown for reference and are not part of the fingerprint.</p>
+        <ul id="sealList" class="space-y-2"></ul>
+      </div>
+
+      <div class="space-y-5 rounded-xl border p-4">
+        <section class="space-y-4">
+          <h2 class="text-sm font-semibold">Fingerprint</h2>
+          <div class="flex items-center justify-between gap-4">
+            <span id="algoLabel" class="lbl">Algorithm</span>
+            <div id="algo" role="radiogroup" aria-labelledby="algoLabel" class="seg w-48" style="--n:2"><span class="seg-pill" aria-hidden="true"></span><button type="button" role="radio" data-value="sha256" aria-checked="true" tabindex="0" class="seg-btn">SHA-256</button><button type="button" role="radio" data-value="sha512" aria-checked="false" tabindex="-1" class="seg-btn">SHA-512</button></div>
+          </div>
+          <p class="text-xs leading-relaxed text-muted-foreground">SHA-256 is the usual choice and what most tools expect. SHA-512 gives a longer hash; both are sound for this. Changing it hashes the files again.</p>
+        </section>
+
+        <div class="h-px bg-border"></div>
+
+        <section class="space-y-4">
+          <h2 class="text-sm font-semibold">Certificate details</h2>
+          <p class="text-xs leading-relaxed text-muted-foreground">All optional. Whatever you type is printed on the certificate as written; empty fields print as "Not given".</p>
+          <div class="space-y-2">
+            <label for="fCase" class="lbl">Case or matter reference</label>
+            <input id="fCase" type="text" class="field" autocomplete="off" spellcheck="false" maxlength="200" placeholder="Case reference">
+          </div>
+          <div class="space-y-2">
+            <label for="fBy" class="lbl">Prepared by</label>
+            <input id="fBy" type="text" class="field" autocomplete="off" spellcheck="false" maxlength="200" placeholder="Name of the person sealing">
+          </div>
+          <div class="space-y-2">
+            <label for="fSource" class="lbl">Source of the files</label>
+            <input id="fSource" type="text" class="field" autocomplete="off" spellcheck="false" maxlength="300" placeholder="Where the files came from">
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <span id="pageSizeLabel" class="lbl">Page size</span>
+            <div id="pageSize" role="radiogroup" aria-labelledby="pageSizeLabel" class="seg w-48" style="--n:2"><span class="seg-pill" aria-hidden="true"></span><button type="button" role="radio" data-value="a4" aria-checked="true" tabindex="0" class="seg-btn">A4</button><button type="button" role="radio" data-value="letter" aria-checked="false" tabindex="-1" class="seg-btn">US Letter</button></div>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <span id="modLabel" class="lbl block">Print modified time</span>
+              <p class="text-xs text-muted-foreground">Adds the time your file system reports. Anyone can change it.</p>
+            </div>
+            <button id="modOn" type="button" role="switch" aria-checked="false" aria-labelledby="modLabel" data-state="unchecked"
+                    class="inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=unchecked]:border-muted-foreground data-[state=unchecked]:bg-background">
+              <span data-state="unchecked" class="group pointer-events-none grid h-4 w-4 place-items-center rounded-full shadow-lg transition-[transform,background-color] data-[state=checked]:translate-x-4 data-[state=checked]:bg-background data-[state=unchecked]:translate-x-0 data-[state=unchecked]:bg-muted-foreground"><svg class="hidden h-3 w-3 text-primary group-data-[state=checked]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="dlCert" type="button" disabled class="btn btn-primary h-10 px-5" title="Add files first">Certificate (.pdf)</button>
+          <button id="dlManifest" type="button" disabled class="btn btn-outline h-10" title="Add files first">Manifest (.txt)</button>
+          <button id="dlCsv" type="button" disabled class="btn btn-outline h-10" title="Add files first">Table (.csv)</button>
+        </div>
+        <p id="sealSummary" class="text-sm text-muted-foreground" aria-live="polite"></p>
+        <p id="sealBlock" class="hidden rounded-md border bg-muted p-3 text-sm" role="alert"></p>
+      </div>
+
+      <section id="sealResult" class="hidden space-y-4 rounded-xl border p-4" aria-live="polite" aria-label="Result">
+        <div>
+          <p id="sealResTitle" class="flex items-center gap-2 text-base font-semibold"></p>
+          <p id="sealResMeta" class="mt-0.5 break-words text-xs text-muted-foreground"></p>
+        </div>
+        <ul id="sealResChecks" class="space-y-1.5 text-sm"></ul>
+      </section>
+    </div>
+
+    <!-- ===== Verify a file ===== -->
+    <div id="panelVerify" class="hidden space-y-6">
+      <button id="dropVerify" type="button" class="dropzone flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-10 text-center transition-colors duration-150 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+        <span class="text-sm font-medium">Drop the file to check, or click to choose</span>
+        <span class="text-xs text-muted-foreground">One file, or many to check against a manifest. Up to 100 files. They stay on your device.</span>
+      </button>
+      <input type="file" id="fileVerify" multiple class="sr-only" tabindex="-1">
+      <p id="errVerify" class="hidden rounded-md border bg-muted p-3 text-sm" role="alert"></p>
+
+      <div class="space-y-3 rounded-xl border p-4">
+        <div class="space-y-2">
+          <label for="expected" class="h">Expected hash or manifest</label>
+          <p class="text-xs leading-relaxed text-muted-foreground">Paste the hash you were given, in capitals or lower case, with or without spaces. For several files, paste or load a manifest: one <code>hash  filename</code> line per file, as written by <code>shasum</code> or <code>sha256sum</code>.</p>
+        </div>
+        <textarea id="expected" rows="4" class="mono w-full rounded-md border border-input bg-transparent px-3 py-2 text-[12.5px] leading-relaxed shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a SHA-256 or SHA-512 hash, or the text of a manifest. You can also drop a manifest file here."></textarea>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="loadManifest" type="button" class="btn btn-outline h-8 px-2.5 text-xs">Load a manifest file</button>
+          <button id="clearExpected" type="button" class="btn btn-outline h-8 px-2.5 text-xs">Clear</button>
+        </div>
+        <input type="file" id="fileManifest" class="sr-only" tabindex="-1">
+        <p id="expStatus" class="hidden items-start gap-2 text-xs leading-relaxed text-muted-foreground" aria-live="polite"></p>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-3">
+          <p id="vHead" class="h" aria-live="polite"></p>
+          <div class="flex items-center gap-1">
+            <button id="vCancel" type="button" class="btn btn-outline hidden h-8 px-2.5 text-xs">Cancel</button>
+            <button id="vClear" type="button" class="btn btn-outline hidden h-8 px-2.5 text-xs">Clear files</button>
+          </div>
+        </div>
+        <p id="vEmpty" class="rounded-lg border border-dashed p-4 text-sm leading-relaxed text-muted-foreground"></p>
+        <ul id="vList" class="space-y-2"></ul>
+        <p id="vMore" class="hidden text-xs text-muted-foreground"></p>
+      </div>
+
+      <div id="vReport" class="hidden flex-wrap items-center gap-2">
+        <button id="vCopy" type="button" class="btn btn-primary">Copy report</button>
+        <button id="vDownload" type="button" class="btn btn-outline">Download report (.txt)</button>
+        <p id="vCopyMsg" class="text-xs text-muted-foreground" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="min-w-0 space-y-3 lg:col-span-5 lg:pt-1.5" aria-label="About file fingerprints">
+    <p class="h">What is a file fingerprint?</p>
+    <p class="text-sm leading-relaxed text-muted-foreground">A SHA-256 hash is a 64-character code worked out from every byte of a file. Change one byte and the code changes completely. Write the code down when you receive a file, and you can show later that a file is the same one.</p>
+
+    <details class="rounded-lg border p-3" open>
+      <summary class="flex items-center justify-between gap-2 text-sm font-medium">What Seal does
+        <svg class="chev shrink-0 transition-transform duration-150" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <ul class="mt-3 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-muted-foreground">
+        <li><span class="text-foreground">Any file type.</span> Files are read in slices on your device, so size is limited by your patience, not by memory.</li>
+        <li><span class="text-foreground">A certificate PDF</span> with the case reference, who prepared it, the source, and each file's name, size and full hash.</li>
+        <li><span class="text-foreground">A manifest</span> in the standard <code>hash  filename</code> format. In a terminal, in the folder with the files, run <code>shasum -a 256 -c seal-manifest-sha256.txt</code> (<code>sha256sum -c</code> on Linux).</li>
+        <li><span class="text-foreground">Verify mode</span> checks files against a pasted hash or a manifest and says whether each one matches. It shows no hashes, only the answer.</li>
+      </ul>
+    </details>
+
+    <details class="rounded-lg border p-3">
+      <summary class="flex items-center justify-between gap-2 text-sm font-medium">What Seal does not prove
+        <svg class="chev shrink-0 transition-transform duration-150" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <ul class="mt-3 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-muted-foreground">
+        <li>It shows a file has this hash now. It cannot show who made the file or that it was untouched before you sealed it.</li>
+        <li>The time on the certificate is your device clock. It is not a trusted timestamp. A trusted timestamp needs a third party, and Seal sends nothing anywhere, so it does not offer one.</li>
+        <li>The certificate is not signed or notarised, and anyone could produce one that looks the same. Keep the original files, and keep the manifest somewhere that records when you stored it, such as an email or a document system.</li>
+        <li>File names and modified times come from your file system and are not part of the fingerprint. Two files can have the same name and different content, so Seal flags duplicate names.</li>
+        <li>The certificate uses a standard font. Characters outside Western European letters print as "?"; the manifest keeps the exact name.</li>
+      </ul>
+    </details>
+  </aside>
+</main>
+
+<footer class="border-t py-4 text-xs text-muted-foreground">
+  <p class="mx-auto max-w-5xl px-4 leading-relaxed">Seal runs entirely in your browser. Your files are never sent anywhere.</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js"></script>
+<script src="seal.js"></script>
+</body>
+</html>

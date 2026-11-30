@@ -881,6 +881,7 @@ function save(blob, name) {
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  setTimeout(() => window.askSupport?.(), 700);   // after the file is on its way, so the ask never delays the download
 }
 const download = o => save(new Blob([o.bytes], { type: 'application/pdf' }), o.name);
 

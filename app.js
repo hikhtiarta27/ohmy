@@ -1409,6 +1409,8 @@ downloadBtn.onclick = async () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   markClean();
+  // After the file is already on its way, so the ask never gets in front of the download.
+  setTimeout(() => window.askSupport?.(), 700);
 };
 
 // ---------- Saved work (one file, kept in this browser) ----------

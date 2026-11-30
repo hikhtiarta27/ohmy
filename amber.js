@@ -353,6 +353,7 @@ function save(blob, name) {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  setTimeout(() => window.askSupport?.(), 700);   // after the file is on its way, so the ask never delays the download
 }
 const outName = it => `${it.base}-pdfa${it.part}b.pdf`;
 

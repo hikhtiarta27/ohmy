@@ -413,6 +413,7 @@ function download() {
   a.download = S.out.name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  setTimeout(() => window.askSupport?.(), 700);   // after the file is on its way, so the ask never delays the download
 }
 $('dlPdf').onclick = () => S.out && download();
 

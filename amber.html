@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amber</title>
+<meta name="description" content="Convert PDFs to PDF/A for long-term archiving. Runs in your browser; your file is never uploaded.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap">
+<script src="config.js"></script>
+<script>
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['var(--font-brand)'], mono: ['var(--font-brand)'] },
+        colors: {
+          border: 'hsl(var(--border))', input: 'hsl(var(--input))', ring: 'hsl(var(--ring))',
+          background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
+          primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
+          muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
+          accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
+        },
+        borderColor: { DEFAULT: 'hsl(var(--border))' },
+        borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
+      },
+    },
+  };
+</script>
+<style>
+  :root {
+    --background: 0 0% 100%; --foreground: 240 10% 3.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%;
+    --accent: 240 4.8% 95.9%; --accent-foreground: 240 5.9% 10%;
+    --border: 240 5.9% 90%; --input: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --radius: 0.5rem;
+    /* The one accent: the file is sealed. Used only on the result, never in the chrome. */
+    --keep: 32 95% 44%;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) {
+      --background: 240 10% 3.9%; --foreground: 0 0% 98%;
+      --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+      --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%;
+      --accent: 240 3.7% 15.9%; --accent-foreground: 0 0% 98%;
+      --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+      --keep: 38 92% 56%;
+    }
+    :root:not([data-theme=light]) .icon-moon { display: none; }
+    :root:not([data-theme=light]) .icon-sun { display: block; }
+  }
+  :root[data-theme=dark] {
+    --background: 240 10% 3.9%; --foreground: 0 0% 98%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%;
+    --accent: 240 3.7% 15.9%; --accent-foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --keep: 38 92% 56%;
+  }
+  :root[data-theme=dark] .icon-moon { display: none; }
+  :root[data-theme=dark] .icon-sun { display: block; }
+  .icon-sun { display: none; }
+  html { color-scheme: light dark; }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark] { color-scheme: dark; }
+  .brand { font-family: "Instrument Serif", Georgia, serif; font-style: italic; letter-spacing: -.01em; }
+
+  /* Level picker: the radio is hidden, the card next to it shows the state. */
+  .opt input:checked + .opt-card { border-color: hsl(var(--primary)); background: hsl(var(--accent)); box-shadow: 0 0 0 1px hsl(var(--primary)); }
+  .opt input:focus-visible + .opt-card { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+  #drop { border-color: hsl(var(--muted-foreground) / .45); }
+  #drop.over { border-color: hsl(var(--primary)); background: hsl(var(--accent)); }
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details[open] > summary .chev { transform: rotate(180deg); }
+  .bar > i { display: block; height: 100%; background: hsl(var(--primary)); transition: width .2s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+<style type="text/tailwindcss">
+  @layer components {
+    .btn { @apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50; }
+    .btn-primary { @apply bg-primary text-primary-foreground shadow hover:bg-primary/90; }
+    .btn-outline { @apply border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground; }
+    .btn-icon { @apply inline-flex h-8 w-8 items-center justify-center rounded-md transition-[background-color,transform] duration-150 ease-out hover:bg-accent active:scale-[0.92] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring; }
+    .input { @apply h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring; }
+    .h { @apply text-sm font-medium text-foreground; }
+  }
+</style>
+</head>
+<body class="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased">
+
+<header class="flex h-14 items-center justify-between gap-3 border-b px-4">
+  <a href="index.html" class="flex items-center gap-2" aria-label="Amber home">
+    <div class="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
+    </div>
+    <span class="brand whitespace-nowrap text-2xl leading-none">Amber</span>
+    <span class="ml-1 hidden text-xs text-muted-foreground sm:inline">PDF to PDF/A</span>
+  </a>
+  <div class="flex items-center gap-2">
+    <span class="hidden items-center gap-1.5 text-xs text-muted-foreground md:inline-flex">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+      Your file never leaves this browser
+    </span>
+    <button id="themeBtn" type="button" class="btn-icon" aria-label="Toggle light or dark mode" title="Toggle light or dark mode">
+      <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="mx-auto grid w-full max-w-5xl flex-1 content-start gap-10 px-4 py-8 lg:grid-cols-12 lg:gap-12 lg:py-12">
+
+  <!-- The tool -->
+  <section class="space-y-6 lg:col-span-7" aria-label="Converter">
+    <div>
+      <h1 class="text-balance text-3xl font-semibold leading-tight tracking-tight">Turn your PDFs into archive-ready PDF/A.</h1>
+      <p class="mt-3 text-sm leading-relaxed text-muted-foreground">Fonts get embedded, colours get fixed to sRGB, and anything that could stop the file opening in 20 years (scripts, encryption, links to outside files) is removed.</p>
+    </div>
+
+    <button id="drop" type="button" class="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-10 text-center transition-colors duration-150 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+      <span id="dropTitle" class="text-sm font-medium">Drop PDFs here, or click to choose</span>
+      <span id="dropSub" class="text-xs text-muted-foreground">Up to 5 files, about 100 MB each. They stay on your device.</span>
+    </button>
+    <input type="file" id="fileInput" accept="application/pdf" multiple class="sr-only">
+
+    <!-- Level -->
+    <fieldset id="levels" class="space-y-3">
+      <legend class="h">Target</legend>
+      <div class="grid gap-3 sm:grid-cols-3">
+        <label class="opt cursor-pointer">
+          <input type="radio" name="level" value="2" class="sr-only" checked>
+          <div class="opt-card h-full rounded-lg border p-3 transition-colors duration-150">
+            <p class="text-sm font-medium">PDF/A-2b</p>
+            <p class="mt-1 text-xs leading-relaxed text-muted-foreground">Best default. Keeps transparency and layers.</p>
+          </div>
+        </label>
+        <label class="opt cursor-pointer">
+          <input type="radio" name="level" value="1" class="sr-only">
+          <div class="opt-card h-full rounded-lg border p-3 transition-colors duration-150">
+            <p class="text-sm font-medium">PDF/A-1b</p>
+            <p class="mt-1 text-xs leading-relaxed text-muted-foreground">Strictest and oldest. Only if a system demands it.</p>
+          </div>
+        </label>
+        <label class="opt cursor-pointer">
+          <input type="radio" name="level" value="3" class="sr-only">
+          <div class="opt-card h-full rounded-lg border p-3 transition-colors duration-150">
+            <p class="text-sm font-medium">PDF/A-3b</p>
+            <p class="mt-1 text-xs leading-relaxed text-muted-foreground">Same as 2b, and files may be attached.</p>
+          </div>
+        </label>
+      </div>
+    </fieldset>
+
+    <!-- Action -->
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="goBtn" type="button" disabled class="btn btn-primary h-10 px-5" title="Open a PDF first">Convert to PDF/A</button>
+        <button id="cancelBtn" type="button" class="btn btn-outline hidden h-10">Cancel</button>
+        <button id="zipBtn" type="button" class="btn btn-outline hidden h-10">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          Download all (.zip)
+        </button>
+      </div>
+      <p id="err" class="hidden rounded-md border bg-muted p-3 text-sm" role="alert"></p>
+    </div>
+
+    <!-- One card per file: what we found, progress, result -->
+    <ul id="list" class="space-y-3"></ul>
+  </section>
+
+  <!-- Deep dive, short version -->
+  <aside class="space-y-3 lg:col-span-5 lg:pt-1.5" aria-label="About PDF/A">
+    <p class="h">What is PDF/A?</p>
+    <p class="text-sm leading-relaxed text-muted-foreground">PDF/A (ISO 19005) is a locked-down kind of PDF for long-term storage. The rule behind all of it: the file must show exactly the same thing in 50 years, using nothing except itself.</p>
+
+    <details class="rounded-lg border p-3" open>
+      <summary class="flex items-center justify-between gap-2 text-sm font-medium">What it requires
+        <svg class="chev shrink-0 transition-transform duration-150" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <ul class="mt-3 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-muted-foreground">
+        <li><span class="text-foreground">Every font embedded.</span> No relying on the viewer having Arial.</li>
+        <li><span class="text-foreground">Colour defined.</span> An sRGB profile is attached so colours do not shift between screens.</li>
+        <li><span class="text-foreground">Self-describing.</span> XMP metadata says "I am PDF/A-2b" and matches the document properties.</li>
+        <li><span class="text-foreground">No encryption.</span> A password you lose is a file you lose.</li>
+        <li><span class="text-foreground">No active content.</span> No JavaScript, video, audio or launch-an-app links.</li>
+      </ul>
+    </details>
+
+    <details class="rounded-lg border p-3">
+      <summary class="flex items-center justify-between gap-2 text-sm font-medium">Which part to pick
+        <svg class="chev shrink-0 transition-transform duration-150" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <ul class="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
+        <li><span class="text-foreground">A-1 (2005).</span> Based on PDF 1.4. No transparency, no layers, no JPEG 2000. Many old systems still ask for it.</li>
+        <li><span class="text-foreground">A-2 (2011).</span> Based on PDF 1.7. Allows transparency, layers, JPEG 2000. The usual choice.</li>
+        <li><span class="text-foreground">A-3 (2012).</span> A-2 plus any file attached (an XML invoice, a source spreadsheet). Used for e-invoicing such as ZUGFeRD and Factur-X.</li>
+        <li><span class="text-foreground">A-4 (2020).</span> Based on PDF 2.0. Amber cannot write it, because its converter engine does not support it yet.</li>
+      </ul>
+    </details>
+
+    <details class="rounded-lg border p-3">
+      <summary class="flex items-center justify-between gap-2 text-sm font-medium">The letter after the number
+        <svg class="chev shrink-0 transition-transform duration-150" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <ul class="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
+        <li><span class="text-foreground">b (basic).</span> The page looks right. Amber produces this.</li>
+        <li><span class="text-foreground">u (Unicode).</span> b, plus all text can be mapped to real characters, so search and copy work.</li>
+        <li><span class="text-foreground">a (accessible).</span> u, plus tags that give the document a reading order for screen readers. Tags need a human or a tagging tool. A converter cannot invent them.</li>
+      </ul>
+    </details>
+
+    <details class="rounded-lg border p-3">
+      <summary class="flex items-center justify-between gap-2 text-sm font-medium">What you give up
+        <svg class="chev shrink-0 transition-transform duration-150" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <ul class="mt-3 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-muted-foreground">
+        <li>The file is usually bigger, because fonts are embedded.</li>
+        <li>CMYK print colours are converted to sRGB. Do not send this file to a print shop.</li>
+        <li>Form fields may stop being fillable, and scripts stop working.</li>
+        <li>Conversion fixes the file, not its content. A bad scan stays a bad scan.</li>
+      </ul>
+    </details>
+  </aside>
+</main>
+
+<footer class="border-t py-4 text-xs text-muted-foreground">
+  <p class="mx-auto max-w-5xl px-4 leading-relaxed">Conversion runs on Ghostscript compiled to WebAssembly (AGPL-3.0). The engine, about 15 MB, downloads once from a CDN the first time you convert. Your PDF is never sent anywhere.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+<script src="amber.js"></script>
+</body>
+</html>

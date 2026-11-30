@@ -265,7 +265,7 @@
   function detectFields(rgba, W, H, u) {
     const dark = binarize(rgba, W, H);
     const { comps, label } = components(dark, W, H);
-    return { lines: findLines(comps, u), cells: findCells(comps, label, W, u), order: makeOrder(dark, W, H, u) };
+    return { lines: findLines(comps, u), cells: findCells(comps, label, W, u), order: makeOrder(dark, W, H, u), dark };
   }
 
   if (typeof module !== 'undefined') module.exports = { detectFields };

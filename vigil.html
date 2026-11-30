@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vigil</title>
+<meta name="description" content="Compare two PDFs pixel by pixel and word by word, and see every change. Runs in your browser; your files are never uploaded.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap">
+<script src="config.js"></script>
+<script>
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['var(--font-brand)'], mono: ['var(--font-brand)'] },
+        colors: {
+          border: 'hsl(var(--border))', input: 'hsl(var(--input))', ring: 'hsl(var(--ring))',
+          background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
+          primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
+          muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
+          accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
+          chg: 'hsl(var(--chg))',
+        },
+        borderColor: { DEFAULT: 'hsl(var(--border))' },
+        borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
+      },
+    },
+  };
+</script>
+<style>
+  :root {
+    --background: 0 0% 100%; --foreground: 240 10% 3.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%;
+    --accent: 240 4.8% 95.9%; --accent-foreground: 240 5.9% 10%;
+    --border: 240 5.9% 90%; --input: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --radius: 0.5rem;
+    /* The one accent: "this changed". Used on the document and in the change list, never as chrome. */
+    --chg: 346 77% 48%;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) {
+      --background: 240 10% 3.9%; --foreground: 0 0% 98%;
+      --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+      --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%;
+      --accent: 240 3.7% 15.9%; --accent-foreground: 0 0% 98%;
+      --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+      --chg: 346 85% 62%;
+    }
+    :root:not([data-theme=light]) .icon-moon { display: none; }
+    :root:not([data-theme=light]) .icon-sun { display: block; }
+  }
+  :root[data-theme=dark] {
+    --background: 240 10% 3.9%; --foreground: 0 0% 98%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%;
+    --accent: 240 3.7% 15.9%; --accent-foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --chg: 346 85% 62%;
+  }
+  :root[data-theme=dark] .icon-moon { display: none; }
+  :root[data-theme=dark] .icon-sun { display: block; }
+  .icon-sun { display: none; }
+  html { color-scheme: light dark; }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark] { color-scheme: dark; }
+  .brand { font-family: "Instrument Serif", Georgia, serif; font-style: italic; letter-spacing: -.01em; }
+  input[type=range] { accent-color: hsl(var(--primary)); }
+  input[type=checkbox] { accent-color: hsl(var(--primary)); }
+
+  /* Stage: the compared page(s) */
+  #stage:not(.hidden) { display: flex; width: max-content; margin: 0 auto; gap: 16px; padding: 12px 16px 24px; }
+  .pg { position: relative; flex: none; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .15), 0 0 0 1px rgb(0 0 0 / .06); }
+  .pg canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  @keyframes pg-in { from { opacity: 0; } }
+  .pg.in > * { animation: pg-in .3s ease-out; }
+  .pg .rg { position: absolute; pointer-events: none; border-radius: 2px;
+            outline: 1.5px solid hsl(var(--chg)); background: hsl(var(--chg) / .07); }
+  .pg .tag { position: absolute; top: 8px; left: 8px; z-index: 3; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px;
+             border-radius: 6px; background: rgb(24 24 27 / .82); color: #fafafa; font-size: 12px; font-weight: 600; pointer-events: none; }
+  .pg .tag.r { left: auto; right: 8px; }
+  .slide-handle { position: absolute; top: 0; bottom: 0; width: 0; z-index: 2; cursor: ew-resize; touch-action: none; }
+  .slide-handle::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: hsl(var(--chg)); }
+  .slide-handle::after { content: ""; position: absolute; top: 50%; left: -14px; width: 28px; height: 28px; margin-top: -14px; border-radius: 999px;
+    background: hsl(var(--chg)); box-shadow: 0 1px 4px rgb(0 0 0 / .35);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 7-5 5 5 5'/%3E%3Cpath d='m15 7 5 5-5 5'/%3E%3C/svg%3E");
+    background-size: 18px; background-position: center; background-repeat: no-repeat; }
+  .pg.sl { cursor: ew-resize; touch-action: pan-y; }
+
+  /* Changes pane */
+  .crow { display: block; width: 100%; border-radius: 6px; padding: 8px 10px; text-align: left; transition: background-color .15s ease-out, transform .15s ease-out;
+          animation: row-in .22s ease-out both; animation-delay: calc(min(var(--i, 0), 10) * 30ms); }
+  .crow:hover, .crow[data-on=true] { background: hsl(var(--accent)); }
+  .crow[data-sel=true] { box-shadow: inset 0 0 0 1.5px hsl(var(--chg)); }
+  .crow:active { transform: scale(.985); }
+  .crow:focus-visible { outline: none; box-shadow: 0 0 0 1px hsl(var(--ring)); }
+  .crow .bf { color: hsl(var(--muted-foreground)); text-decoration: line-through; text-decoration-color: hsl(var(--muted-foreground) / .6); overflow-wrap: anywhere; }
+  .crow .af { font-weight: 600; background: hsl(var(--chg) / .12); border-radius: 3px; padding: 0 3px; overflow-wrap: anywhere; }
+  .crow .none { color: hsl(var(--muted-foreground)); font-style: italic; }
+  .crow canvas { display: block; max-width: 100%; border-radius: 4px; box-shadow: 0 0 0 1px hsl(var(--border)); background: #fff; }
+  @keyframes row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .pg .hl { position: absolute; z-index: 2; border-radius: 4px; opacity: 0; cursor: pointer; outline: 2.5px solid hsl(var(--chg)); box-shadow: 0 0 0 5px hsl(var(--chg) / .22); transition: opacity .15s ease-out; }
+  .pg .hl[data-on=true] { opacity: 1; }
+  .pg.sl .hl { pointer-events: none; }
+
+  #sidebar[data-ready=false] .ctl { opacity: .6; pointer-events: none; }
+  #drop[data-over=true] { background: hsl(var(--accent) / .6); border-color: hsl(var(--primary)); }
+  .slot[data-over=true] { background: hsl(var(--accent)); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+  /* Dismissable sidebar: width eases on desktop, height on mobile */
+  #sidebar { overflow: hidden; transition: max-height .25s ease-out, width .25s ease-out, opacity .2s ease-out; }
+  #sidebar > div { min-width: 19rem; }
+  @media (max-width: 767px) { #sidebar > div { min-width: 0; } }
+  #sidebar[data-open=false] { max-height: 0 !important; opacity: 0; visibility: hidden; border-width: 0;
+    transition: max-height .2s ease-in, width .2s ease-in, opacity .15s ease-in, visibility 0s linear .2s; }
+  @media (min-width: 768px) { #sidebar[data-open=false] { width: 0 !important; max-height: none !important; } }
+  @media (prefers-reduced-motion: reduce) { #sidebar { transition: none !important; } }
+</style>
+<style type="text/tailwindcss">
+  @layer components {
+    .btn { @apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50; }
+    .btn-primary { @apply bg-primary text-primary-foreground shadow hover:bg-primary/90; }
+    .btn-outline { @apply border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground; }
+    .btn-icon { @apply inline-flex h-8 w-8 items-center justify-center rounded-md transition-[background-color,transform] duration-150 ease-out hover:bg-accent active:scale-[0.92] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40 disabled:pointer-events-none; }
+    .tbtn { @apply inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 aria-[pressed=true]:bg-accent aria-[pressed=true]:text-foreground aria-checked:bg-accent aria-checked:text-foreground; }
+    .seg { @apply h-7 rounded-sm text-xs font-medium transition-colors aria-checked:bg-background aria-checked:shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring; }
+  }
+</style>
+</head>
+<body class="h-screen overflow-hidden bg-background font-sans text-foreground antialiased">
+<div class="flex h-full flex-col">
+
+  <header class="flex h-14 shrink-0 items-center justify-between gap-3 border-b px-4">
+    <div class="flex shrink-0 items-center gap-3">
+    <button id="sidebarBtn" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar" class="btn-icon -ml-1 shrink-0">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+    </button>
+    <a href="index.html" class="flex shrink-0 items-center gap-2" aria-label="Vigil home">
+      <div class="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v14"/><path d="M5 10h14"/><path d="M5 21h14"/></svg>
+      </div>
+      <span class="brand whitespace-nowrap text-2xl leading-none">Vigil</span>
+      <span class="ml-1 hidden text-xs text-muted-foreground sm:inline">Spot every change</span>
+    </a>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="hidden items-center gap-1.5 text-xs text-muted-foreground lg:inline-flex">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+        Your files never leave this browser
+      </span>
+      <button id="themeBtn" type="button" class="btn-icon" aria-label="Toggle light or dark mode" title="Toggle light or dark mode">
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+    <input type="file" id="fileA" accept="application/pdf" class="sr-only" tabindex="-1">
+    <input type="file" id="fileB" accept="application/pdf" class="sr-only" tabindex="-1">
+  </header>
+
+  <div class="flex min-h-0 flex-1 flex-col md:flex-row">
+
+    <aside id="sidebar" data-ready="false" data-open="true" class="flex max-h-[50vh] shrink-0 flex-col border-b md:max-h-none md:w-80 md:border-b-0 md:border-r">
+      <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
+
+        <section class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Files</h2>
+            <button id="swapBtn" type="button" disabled class="btn-icon" aria-label="Swap A and B" title="Swap A and B">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+            </button>
+          </div>
+          <div id="slotA" class="slot flex items-center gap-3 rounded-md border p-2.5 transition-colors">
+            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-muted text-xs font-semibold">A</span>
+            <div class="min-w-0 flex-1">
+              <p id="nameA" class="truncate text-sm font-medium">Original</p>
+              <p id="metaA" class="truncate text-xs text-muted-foreground">No file yet</p>
+            </div>
+            <button id="pickA" type="button" class="btn btn-outline h-8 px-2.5 text-xs">Choose</button>
+          </div>
+          <div id="slotB" class="slot flex items-center gap-3 rounded-md border p-2.5 transition-colors">
+            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-muted text-xs font-semibold">B</span>
+            <div class="min-w-0 flex-1">
+              <p id="nameB" class="truncate text-sm font-medium">Revised</p>
+              <p id="metaB" class="truncate text-xs text-muted-foreground">No file yet</p>
+            </div>
+            <button id="pickB" type="button" class="btn btn-outline h-8 px-2.5 text-xs">Choose</button>
+          </div>
+        </section>
+
+        <section class="ctl space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="tol" class="text-sm font-semibold">Tolerance</label>
+            <output id="tolVal" for="tol" class="text-xs font-medium tabular-nums text-muted-foreground">0% · exact</output>
+          </div>
+          <input id="tol" type="range" min="0" max="40" step="1" value="0" class="h-4 w-full cursor-pointer" aria-describedby="tolHelp">
+          <p id="tolHelp" class="text-xs text-muted-foreground">0% flags every pixel that differs at all. Raise it to ignore tiny colour shifts from a different PDF producer.</p>
+        </section>
+
+        <section class="ctl space-y-2">
+          <h2 id="dpiLabel" class="text-sm font-semibold">Detail</h2>
+          <div id="dpiGroup" role="radiogroup" aria-labelledby="dpiLabel" class="grid grid-cols-3 gap-1 rounded-md border bg-muted p-1">
+            <button type="button" role="radio" data-dpi="100" aria-checked="false" class="seg">100 dpi</button>
+            <button type="button" role="radio" data-dpi="150" aria-checked="true" class="seg">150 dpi</button>
+            <button type="button" role="radio" data-dpi="200" aria-checked="false" class="seg">200 dpi</button>
+          </div>
+          <p class="text-xs text-muted-foreground">Both files are drawn at this resolution, then compared pixel by pixel. Higher catches finer changes and takes longer.</p>
+        </section>
+
+        <section class="ctl space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold">Pages</h2>
+            <label class="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+              <input id="onlyChanged" type="checkbox" class="h-3.5 w-3.5"> Changed only
+            </label>
+          </div>
+          <ul id="pageList" class="space-y-1" aria-label="Pages"></ul>
+          <p id="listEmpty" class="hidden text-xs text-muted-foreground"></p>
+        </section>
+      </div>
+
+      <div class="space-y-1.5 border-t p-4">
+        <p id="summary" class="text-sm font-medium">Add two PDFs to compare</p>
+        <div id="progressWrap" class="hidden h-1 overflow-hidden rounded-full bg-muted"><div id="progress" class="h-full w-0 bg-primary transition-[width] duration-150"></div></div>
+        <p id="status" class="min-h-4 text-xs text-muted-foreground" aria-live="polite"></p>
+      </div>
+    </aside>
+
+    <main class="flex min-h-0 min-w-0 flex-1 flex-col bg-muted/60">
+      <div id="toolbar" class="hidden shrink-0 flex-wrap items-center justify-center gap-2 border-b bg-background/95 p-2 backdrop-blur">
+        <div id="viewGroup" role="radiogroup" aria-label="View" class="flex items-center gap-1 rounded-md border bg-muted p-1">
+          <button type="button" role="radio" data-view="diff" aria-checked="true" class="seg px-2.5">Changes</button>
+          <button type="button" role="radio" data-view="side" aria-checked="false" class="seg px-2.5">Side by side</button>
+          <button type="button" role="radio" data-view="slide" aria-checked="false" class="seg px-2.5">Slider</button>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="prevChg" type="button" class="tbtn" title="Previous changed page (Shift+←)" aria-label="Previous changed page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg><span class="hidden lg:inline">Prev change</span></button>
+          <span id="pageInd" class="min-w-16 text-center text-sm tabular-nums text-muted-foreground" aria-live="polite">–</span>
+          <button id="nextChg" type="button" class="tbtn" title="Next changed page (Shift+→)" aria-label="Next changed page"><span class="hidden lg:inline">Next change</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="zoomOut" type="button" class="tbtn" title="Zoom out" aria-label="Zoom out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button id="zoomReset" type="button" class="tbtn w-14 justify-center tabular-nums" title="Reset zoom">100%</button>
+          <button id="zoomIn" type="button" class="tbtn" title="Zoom in" aria-label="Zoom in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="textBtn" type="button" aria-pressed="true" class="tbtn" title="Show or hide the before and after list"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg><span class="hidden sm:inline">List</span></button>
+          <button id="pngBtn" type="button" class="tbtn" title="Download this page's diff as an image"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span class="hidden sm:inline">Save image</span></button>
+        </div>
+      </div>
+
+      <div class="flex min-h-0 flex-1 flex-col md:flex-row">
+      <div id="viewer" class="relative min-h-0 min-w-0 flex-1 overflow-auto">
+        <div id="stage" class="hidden" aria-live="off"></div>
+
+        <div id="drop" class="absolute inset-4 grid gap-4 sm:grid-cols-2">
+          <label id="dropA" for="fileA" class="grid cursor-pointer place-items-center rounded-xl border-2 border-dashed border-input p-6 text-center transition-colors hover:bg-accent/50">
+            <div class="max-w-xs space-y-2">
+              <svg class="mx-auto text-muted-foreground" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+              <p class="text-base font-medium">Original (A)</p>
+              <p id="dropAText" class="text-sm text-muted-foreground">Drop a PDF here, or click to choose</p>
+            </div>
+          </label>
+          <label id="dropB" for="fileB" class="grid cursor-pointer place-items-center rounded-xl border-2 border-dashed border-input p-6 text-center transition-colors hover:bg-accent/50">
+            <div class="max-w-xs space-y-2">
+              <svg class="mx-auto text-muted-foreground" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+              <p class="text-base font-medium">Revised (B)</p>
+              <p id="dropBText" class="text-sm text-muted-foreground">Drop a PDF here, or click to choose</p>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <aside id="changes" aria-label="Changes on this page" class="hidden max-h-[42%] shrink-0 flex-col border-t bg-background md:max-h-none md:w-80 md:border-l md:border-t-0 lg:w-96">
+        <div class="flex items-baseline justify-between gap-3 border-b px-4 py-3">
+          <h2 class="text-sm font-semibold">Before <span class="text-muted-foreground" aria-hidden="true">&rarr;</span> After</h2>
+          <p id="chgCount" class="text-xs text-muted-foreground" aria-live="polite"></p>
+        </div>
+        <p id="chgNote" class="hidden border-b px-4 py-2 text-xs leading-relaxed text-muted-foreground"></p>
+        <ul id="chgList" class="min-h-0 flex-1 space-y-1 overflow-y-auto p-2"></ul>
+      </aside>
+    </div>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="vigil.js"></script>
+</body>
+</html>

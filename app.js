@@ -28,8 +28,9 @@ let images = [];              // placed signatures: { pageIndex, vp, el, left, t
 let flatten = false;
 let zoom = 1;
 let mode = 'type';            // type | draw | sign | date
+let pendingImage = null;      // { png, label } picked with the Image tool, placed on the next click
 let signature = null;         // PNG data URL
-const settings = { size: 11, font: null, caps: false, mark: 'check' };
+const settings = { size: 11, font: null, color: '#000000', mark: 'check' };
 const fontCache = {};
 
 try { signature = localStorage.getItem('signature'); } catch {}
@@ -93,7 +94,7 @@ async function setFont(id) {
     settings.font = await loadFont(id);
   } catch {
     setStatus('Font failed to load');
-    fontSelect.value = settings.font?.id || 'helvetica';
+    syncFontUI(settings.font?.id || 'helvetica');
     return;
   }
   document.documentElement.style.setProperty('--field-font', settings.font.css);
@@ -101,11 +102,20 @@ async function setFont(id) {
   setStatus(statusText());
 }
 
+const SIZE_MIN = 6, SIZE_MAX = 24, SIZE_STEP = 0.5;
+const fmtSize = n => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
+const parseSize = s => parseFloat(String(s).replace(',', '.'));   // accepts "11,5" and "11.5"
+
 function setSize(v) {
-  const size = Math.min(24, Math.max(6, +v || 11));
+  const n = parseSize(v);
+  const size = Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round((Number.isFinite(n) ? n : settings.size) * 10) / 10));
   settings.size = size;
-  sizeInput.value = size;
+  sizeInput.value = fmtSize(size);
   sizeRange.value = size;
+  sizeSlider.style.setProperty('--p', (size - SIZE_MIN) / (SIZE_MAX - SIZE_MIN) * 100);
+  sizeDec.disabled = size <= SIZE_MIN;
+  sizeInc.disabled = size >= SIZE_MAX;
+  fontPreview.style.fontSize = Math.min(size * SCALE, 28) + 'px';
   relayoutAll();
 }
 
@@ -114,19 +124,138 @@ function relayoutAll() {
   for (const f of fields) {
     if (f.type === 'text') f.el.style.fontSize = Math.min(f.height * 0.7, settings.size * SCALE) + 'px';
   }
+  updateSizeHint();
+}
+
+// Only text on detected lines can spill: boxes, areas and cells already shrink to fit themselves.
+// A line is "tight" when letters of the current size (about CAP of the font size above the baseline)
+// reach the printed ink above it. Lines that are tight even at the smallest size are detection noise, so they are ignored.
+const CAP = 0.75;
+const maxSizeFor = t => Math.floor(((t.headroom - 1) / (CAP * SCALE)) * 2) / 2;
+function updateSizeHint() {
+  const lines = overlays.filter(t => t.kind === 'line' && maxSizeFor(t) >= SIZE_MIN);
+  const bad = lines.filter(t => settings.size > maxSizeFor(t));
+  for (const t of overlays) if (t.kind === 'line') t.el.classList.toggle('tight', bad.includes(t));
+  sizeHint.classList.toggle('hidden', !bad.length);
+  sizeHint.classList.toggle('flex', !!bad.length);
+  if (!bad.length) return;
+  const fit = Math.min(...bad.map(maxSizeFor));
+  const n = bad.length;
+  sizeHintText.textContent = `At size ${fmtSize(settings.size)}, ${n} ${n === 1 ? 'line is' : 'lines are'} too tight: the letters can touch the printed words above. ${n === 1 ? 'It is' : 'They are'} striped on the page.`;
+  sizeFit.textContent = `Switch to size ${fmtSize(fit)}`;
+  sizeFit.onclick = () => setSize(fit);
 }
 
 // ---------- Sidebar ----------
 
+// Font picker: custom listbox. Focus moves into the list while open; Esc / Tab / pick closes it.
+const CHECK_SVG = '<svg class="ml-2 shrink-0 invisible" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 for (const group of [...new Set(FONTS.map(f => f.group))]) {
-  const og = document.createElement('optgroup');
-  og.label = group;
-  FONTS.filter(f => f.group === group).forEach(f => og.appendChild(new Option(f.name, f.id)));
-  fontSelect.appendChild(og);
+  const g = document.createElement('div');
+  g.setAttribute('role', 'group');
+  g.setAttribute('aria-label', group);
+  const h = document.createElement('div');
+  h.className = 'px-2 pb-1 pt-2 text-xs font-medium text-muted-foreground';
+  h.setAttribute('aria-hidden', 'true');
+  h.textContent = group;
+  g.append(h);
+  for (const f of FONTS.filter(f => f.group === group)) {
+    const o = document.createElement('div');
+    o.id = 'font-opt-' + f.id;
+    o.dataset.id = f.id;
+    o.setAttribute('role', 'option');
+    o.setAttribute('aria-selected', 'false');
+    o.className = 'flex cursor-pointer items-center justify-between rounded-sm px-2 py-1.5 data-[active=true]:bg-accent data-[active=true]:text-accent-foreground';
+    o.innerHTML = '<span class="truncate"></span>' + CHECK_SVG;
+    o.firstElementChild.textContent = f.name;
+    g.append(o);
+  }
+  fontList.append(g);
 }
-fontSelect.onchange = () => setFont(fontSelect.value);
+const fontOptions = () => [...fontList.querySelectorAll('[role=option]')];
+const fontListOpen = () => !fontList.classList.contains('hidden');
+
+function syncFontUI(id) {
+  const f = FONTS.find(x => x.id === id) || FONTS[0];
+  fontName.textContent = f.name;
+  for (const o of fontOptions()) {
+    const sel = o.dataset.id === f.id;
+    o.setAttribute('aria-selected', sel);
+    o.lastElementChild.classList.toggle('invisible', !sel);
+  }
+}
+function setActiveOpt(o) {
+  fontOptions().forEach(x => { x.dataset.active = x === o; });
+  fontList.setAttribute('aria-activedescendant', o.id);
+  o.scrollIntoView({ block: 'nearest' });
+}
+function openFontList() {
+  const r = fontBtn.getBoundingClientRect();
+  const below = innerHeight - r.bottom - 12, above = r.top - 12;
+  const up = below < 180 && above > below;       // not enough room underneath: open upward
+  Object.assign(fontList.style, {
+    left: r.left + 'px', width: r.width + 'px', maxHeight: Math.min(288, up ? above : below) + 'px',
+    top: up ? 'auto' : r.bottom + 4 + 'px', bottom: up ? innerHeight - r.top + 4 + 'px' : 'auto',
+  });
+  fontList.classList.remove('hidden');
+  fontBtn.setAttribute('aria-expanded', 'true');
+  fontBtn.lastElementChild.classList.add('rotate-180');
+  setActiveOpt(fontOptions().find(o => o.dataset.id === settings.font?.id) || fontOptions()[0]);
+  fontList.focus();
+}
+function closeFontList(refocus) {
+  fontList.classList.add('hidden');
+  fontBtn.setAttribute('aria-expanded', 'false');
+  fontBtn.lastElementChild.classList.remove('rotate-180');
+  if (refocus) fontBtn.focus();
+}
+function pickFont(id) {
+  closeFontList(true);
+  if (id === settings.font?.id) return;
+  syncFontUI(id);                                // setFont puts the old name back if the font fails to load
+  setFont(id);
+}
+fontBtn.onclick = () => (fontListOpen() ? closeFontList(false) : openFontList());
+fontBtn.onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openFontList(); } };
+fontList.onclick = e => { const o = e.target.closest('[role=option]'); if (o) pickFont(o.dataset.id); };
+fontList.onmousemove = e => { const o = e.target.closest('[role=option]'); if (o && o.dataset.active !== 'true') setActiveOpt(o); };
+fontList.onkeydown = e => {
+  const opts = fontOptions();
+  const i = opts.findIndex(o => o.dataset.active === 'true');
+  switch (e.key) {
+    case 'ArrowDown': setActiveOpt(opts[Math.min(i + 1, opts.length - 1)]); break;
+    case 'ArrowUp': setActiveOpt(opts[Math.max(i - 1, 0)]); break;
+    case 'Home': setActiveOpt(opts[0]); break;
+    case 'End': setActiveOpt(opts[opts.length - 1]); break;
+    case 'Enter': case ' ': pickFont(opts[i].dataset.id); break;
+    case 'Escape': closeFontList(true); break;
+    case 'Tab': closeFontList(false); return;
+    default: return;
+  }
+  e.preventDefault();
+  e.stopPropagation();                           // keep the page-level Esc (leave tool) from also firing
+};
+document.addEventListener('pointerdown', e => {
+  if (fontListOpen() && !fontList.contains(e.target) && !fontBtn.contains(e.target)) closeFontList(false);
+});
+addEventListener('resize', () => closeFontList(false));
+sidebarScroll.addEventListener('scroll', () => closeFontList(false));
+syncFontUI('helvetica');
+
+// Size: slider, text field and -/+ buttons all go through setSize
+const stepSize = dir => setSize(settings.size + dir * SIZE_STEP);
 sizeRange.oninput = () => setSize(sizeRange.value);
+// While the finger is down the thumb follows it exactly; when the size changes any other way (-/+ buttons, keyboard) it eases to the new spot.
+sizeRange.addEventListener('pointerdown', () => sizeSlider.classList.add('dragging'));
+['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => sizeSlider.classList.remove('dragging')));
 sizeInput.onchange = () => setSize(sizeInput.value);
+sizeInput.onfocus = () => sizeInput.select();
+sizeInput.onkeydown = e => {
+  if (e.key === 'Enter') { setSize(sizeInput.value); sizeInput.select(); }
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); stepSize(e.key === 'ArrowUp' ? 1 : -1); }
+};
+sizeDec.onclick = () => stepSize(-1);
+sizeInc.onclick = () => stepSize(1);
 
 function makeSwitch(btn, onChange) {
   btn.onclick = () => {
@@ -139,13 +268,209 @@ function makeSwitch(btn, onChange) {
   };
 }
 makeSwitch(flattenSwitch, on => { flatten = on; });
-makeSwitch(capsSwitch, on => {
-  settings.caps = on;
-  if (!on) return;
-  for (const t of overlays) if (t.kind !== 'check') { t.el.value = t.el.value.toUpperCase(); }
-  for (const f of fields) if (f.type === 'text') f.el.value = f.el.value.toUpperCase();
-  relayoutAll();
+
+// Password protect: the PDF is encrypted (AES-256) when downloaded. The password lives only in these two boxes,
+// it is never part of Save / Load, and turning the switch off clears it.
+let protect = false;
+function showPwMsg(text) {
+  pwMsg.textContent = text;
+  pwMsg.classList.toggle('hidden', !text);
+}
+makeSwitch(protectSwitch, on => {
+  protect = on;
+  protectFields.dataset.open = on;
+  protectFields.inert = !on;
+  if (on) pwInput.focus({ preventScroll: true });
+  else { pwInput.value = pwConfirm.value = ''; showPwMsg(''); }
 });
+// Shortcuts list: a button that opens and closes it with the same grow-and-fade as the password boxes.
+shortcutsBtn.onclick = () => {
+  const open = shortcuts.dataset.open !== 'true';
+  shortcuts.dataset.open = shortcutsList.dataset.open = open;
+  shortcutsList.inert = !open;
+  shortcutsBtn.setAttribute('aria-expanded', open);
+};
+pwToggle.onclick = () => {
+  const show = pwInput.type === 'password';
+  pwInput.type = pwConfirm.type = show ? 'text' : 'password';
+  pwToggle.setAttribute('aria-pressed', show);
+  pwToggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  pwEye.classList.toggle('hidden', show);
+  pwEyeOff.classList.toggle('hidden', !show);
+};
+pwInput.oninput = pwConfirm.oninput = () => showPwMsg('');
+function passwordProblem() {
+  if (!pwInput.value) return 'Type a password, or turn off Password protect.';
+  if (pwInput.value !== pwConfirm.value) return "The two passwords don't match.";
+  return '';
+}
+function setColor(v) {
+  settings.color = v;
+  colorInput.value = v;
+  colorHex.value = v;
+  document.documentElement.style.setProperty('--field-color', v);
+  overlays.filter(t => t.kind === 'check').forEach(renderCheck);
+}
+colorInput.oninput = () => setColor(colorInput.value);
+colorHex.oninput = () => {
+  const v = colorHex.value.startsWith('#') ? colorHex.value : '#' + colorHex.value;
+  if (/^#[0-9a-f]{6}$/i.test(v)) setColor(v.toLowerCase());
+};
+colorHex.onblur = () => { colorHex.value = settings.color; };
+
+// ---------- Watermark ----------
+
+// Drawn on every page, on top of the page art. The preview and the exported PDF use the same numbers (wmPlace), so what you see is where it lands.
+// Rotation is in degrees, counter-clockwise: 45 rises to the right. The size is chosen to fit: the turned text takes at most 60% of the page width and height.
+const wm = { on: false, text: 'DRAFT', color: '#808080', opacity: 25, rotation: 45, ax: 'center', ay: 'middle' };
+const WM_CAP = 0.72;      // cap height of Helvetica Bold, in em
+const WM_BASE = 0.3465;   // baseline sits this far (em) below the middle of the line box (same constant as the Helvetica entry in loadFont)
+let wmFont = null;        // Helvetica Bold, for measuring: it is the font written into the PDF
+PDFLib.PDFDocument.create().then(d => d.embedFont(PDFLib.StandardFonts.HelveticaBold)).then(f => { wmFont = f; renderWatermarks(); });
+
+// Width of the text at 1pt, or null when Helvetica can't write one of the characters.
+// Letter by letter on purpose: the PDF draws glyphs with no kerning (pairs like "TA" are not tucked together), so the preview doesn't either.
+function wmWidthWith(font, text) {
+  // This build of pdf-lib swaps a character the font can't write for "?" instead of failing, so check the font's own character list
+  const known = font.getCharacterSet();
+  const chars = [...text];
+  if (chars.some(ch => !known.includes(ch.codePointAt(0)))) return null;
+  return chars.reduce((sum, ch) => sum + font.widthOfTextAtSize(ch, 1), 0);
+}
+function wmWidth(text) { return wmWidthWith(wmFont, text); }
+
+// Page is W x H points as shown (y points down). Returns the font size, the centre, and the baseline-left corner to start the text from.
+function wmPlace(W, H, w1) {
+  const th = wm.rotation * Math.PI / 180, sn = Math.sin(th), cs = Math.cos(th), c = Math.abs(cs), s = Math.abs(sn);
+  const size = Math.min(160, Math.max(8, Math.min(0.6 * W / (w1 * c + WM_CAP * s), 0.6 * H / (w1 * s + WM_CAP * c))));
+  const w = w1 * size, h = WM_CAP * size;
+  const bw = w * c + h * s, bh = w * s + h * c, m = 0.05 * Math.min(W, H);
+  const cx = wm.ax === 'left' ? m + bw / 2 : wm.ax === 'right' ? W - m - bw / 2 : W / 2;
+  const cy = wm.ay === 'top' ? m + bh / 2 : wm.ay === 'bottom' ? H - m - bh / 2 : H / 2;
+  const dx = -w / 2, dy = WM_BASE * size;
+  return { size, cx, cy, ox: cx + dx * cs + dy * sn, oy: cy - dx * sn + dy * cs };
+}
+
+function applyWatermark(info) {
+  let el = info.div.querySelector(':scope > .wm');
+  const text = wm.text.trim(), w1 = wm.on && text && wmFont ? wmWidth(text) : null;
+  if (!w1) {
+    if (el && !el.classList.contains('out')) {
+      el.classList.add('out');
+      el.addEventListener('animationend', () => el.remove(), { once: true });
+    }
+    return;
+  }
+  if (!el) { el = document.createElement('div'); el.className = 'wm'; el.setAttribute('aria-hidden', 'true'); info.div.appendChild(el); }
+  el.classList.remove('out');
+  const p = wmPlace(info.vp.width / SCALE, info.vp.height / SCALE, w1);
+  el.textContent = text;
+  Object.assign(el.style, {
+    left: p.cx * SCALE + 'px', top: p.cy * SCALE + 'px', fontSize: p.size * SCALE + 'px',
+    color: wm.color, opacity: wm.opacity / 100, transform: `translate(-50%, -50%) rotate(${-wm.rotation}deg)`,
+  });
+}
+const renderWatermarks = () => pageList.forEach(applyWatermark);
+
+// A number with a - / + stepper, a typed box and a slider, all kept in step (same pattern as Text size).
+// Buttons move by `step`; Up / Down in the box move by 1. Typed values are rounded to whole numbers and kept inside min..max.
+// While the finger is down the slider thumb follows it exactly; for any other change it eases to the new spot.
+function numberControl({ input, range, dec, inc, min, max, step, onChange }) {
+  const slider = range.closest('.slider');
+  let value = +input.value;
+  function set(v, notify = true) {
+    const n = parseFloat(String(v).replace(',', '.').replace('\u2212', '-'));   // also accepts a real minus sign
+    value = Math.min(max, Math.max(min, Math.round(Number.isFinite(n) ? n : value)));
+    input.value = range.value = value;
+    slider.style.setProperty('--p', (value - min) / (max - min) * 100);
+    dec.disabled = value <= min;
+    inc.disabled = value >= max;
+    if (notify) onChange(value);
+  }
+  range.addEventListener('input', () => set(range.value));
+  range.addEventListener('pointerdown', () => slider.classList.add('dragging'));
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => slider.classList.remove('dragging')));
+  input.onchange = () => set(input.value);
+  input.onfocus = () => input.select();
+  input.onkeydown = e => {
+    if (e.key === 'Enter') { set(input.value); input.select(); }
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); set(value + (e.key === 'ArrowUp' ? 1 : -1)); }
+  };
+  dec.onclick = () => set(value - step);
+  inc.onclick = () => set(value + step);
+  set(value, false);
+  return set;
+}
+
+makeSwitch(wmSwitch, on => {
+  wm.on = on;
+  wmFields.dataset.open = on;
+  wmFields.inert = !on;
+  renderWatermarks();
+});
+
+function wmTextProblem() {
+  const t = wm.text.trim();
+  return t && wmFont && wmWidth(t) === null ? "This font can't write some of these characters. Use letters, numbers and basic punctuation." : '';
+}
+function showWmMsg() {
+  const text = wmTextProblem();
+  wmMsg.textContent = text;
+  wmMsg.classList.toggle('hidden', !text);
+}
+wmText.oninput = () => { wm.text = wmText.value; showWmMsg(); renderWatermarks(); };
+
+function setWmColor(v) {
+  wm.color = v;
+  wmColor.value = v;
+  wmHex.value = v;
+  renderWatermarks();
+}
+wmColor.oninput = () => setWmColor(wmColor.value);
+wmHex.oninput = () => {
+  const v = wmHex.value.startsWith('#') ? wmHex.value : '#' + wmHex.value;
+  if (/^#[0-9a-f]{6}$/i.test(v)) setWmColor(v.toLowerCase());
+};
+wmHex.onblur = () => { wmHex.value = wm.color; };
+
+const setWmOpacity = numberControl({ input: wmOpacityInput, range: wmOpacityRange, dec: wmOpacityDec, inc: wmOpacityInc, min: 1, max: 100, step: 5,
+  onChange: v => { wm.opacity = v; renderWatermarks(); } });
+const setWmRotation = numberControl({ input: wmRotationInput, range: wmRotationRange, dec: wmRotationDec, inc: wmRotationInc, min: -180, max: 180, step: 5,
+  onChange: v => { wm.rotation = v; renderWatermarks(); } });
+
+// Position: a 3 x 3 grid, one radio group (arrow keys move between cells)
+const WM_X = ['left', 'center', 'right'], WM_Y = ['top', 'middle', 'bottom'];
+const wmCells = [...wmGrid.querySelectorAll('[role=radio]')];
+function setWmPos(ax, ay) {
+  wm.ax = ax; wm.ay = ay;
+  wmCells.forEach(b => {
+    const on = b.dataset.ax === ax && b.dataset.ay === ay;
+    b.setAttribute('aria-checked', on);
+    b.tabIndex = on ? 0 : -1;
+  });
+  renderWatermarks();
+}
+wmGrid.addEventListener('click', e => { const b = e.target.closest('[role=radio]'); if (b) setWmPos(b.dataset.ax, b.dataset.ay); });
+wmGrid.addEventListener('keydown', e => {
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const x = Math.min(2, Math.max(0, WM_X.indexOf(wm.ax) + d[0])), y = Math.min(2, Math.max(0, WM_Y.indexOf(wm.ay) + d[1]));
+  setWmPos(WM_X[x], WM_Y[y]);
+  wmCells[y * 3 + x].focus();
+});
+
+// Put a saved watermark back into the boxes and onto the pages
+function setWatermark(s) {
+  const want = !!s.on;
+  Object.assign(wm, s, { on: wm.on });
+  wmText.value = wm.text; showWmMsg();
+  setWmColor(wm.color);
+  setWmOpacity(wm.opacity, false);
+  setWmRotation(wm.rotation, false);
+  setWmPos(wm.ax, wm.ay);
+  if (want !== wm.on) wmSwitch.click();
+}
 
 markGroup.addEventListener('click', e => {
   const btn = e.target.closest('[data-mark]');
@@ -154,6 +479,19 @@ markGroup.addEventListener('click', e => {
   markGroup.querySelectorAll('[data-mark]').forEach(b => b.setAttribute('aria-checked', b === btn));
   overlays.filter(t => t.kind === 'check').forEach(renderCheck);
 });
+
+// Hide or show the settings panel. The choice is remembered; the page gets the room when it is hidden.
+function setSidebar(open) {
+  sidebar.dataset.open = open;
+  sidebarBtn.setAttribute('aria-expanded', open);
+  const label = open ? 'Hide settings' : 'Show settings';
+  sidebarBtn.setAttribute('aria-label', label);
+  sidebarBtn.title = label;
+  if (!open) closeFontList(false);
+  try { localStorage.setItem('sidebar', open ? 'open' : 'closed'); } catch {}
+}
+sidebarBtn.onclick = () => setSidebar(sidebar.dataset.open !== 'true');
+try { if (localStorage.getItem('sidebar') === 'closed') setSidebar(false); } catch {}
 
 themeBtn.onclick = () => {
   const root = document.documentElement;
@@ -164,13 +502,13 @@ themeBtn.onclick = () => {
 
 // ---------- Opening files ----------
 
-openBtn.onclick = chooseBtn.onclick = () => fileInput.click();
-fileInput.onchange = e => openFile(e.target.files[0]);
+openBtn.onclick = () => fileInput.click();
+fileInput.onchange = () => { const file = fileInput.files[0]; fileInput.value = ''; requestOpen(file); };   // clear it so the same file can be picked again
 
 // Count enter/leave pairs: moving over the drop zone's icon or text fires leave/enter on children,
 // and a plain toggle would make the drag state blink
 let dragDepth = 0;
-const setDrag = on => { dropzone.dataset.drag = on; };
+const setDrag = on => { empty.dataset.drag = on; };
 const isFileDrag = e => [...e.dataTransfer.types].includes('Files');
 main.addEventListener('dragenter', e => { if (isFileDrag(e)) { dragDepth++; setDrag(true); } });
 main.addEventListener('dragleave', e => { if (isFileDrag(e) && --dragDepth <= 0) { dragDepth = 0; setDrag(false); } });
@@ -180,7 +518,7 @@ main.addEventListener('drop', e => {
   dragDepth = 0;
   setDrag(false);
   const file = [...e.dataTransfer.files].find(f => f.type === 'application/pdf');
-  if (file) openFile(file);
+  if (file) requestOpen(file);
 });
 
 function setStatus(text) {
@@ -197,24 +535,80 @@ function statusText() {
 
 function setDownloadEnabled(on) {
   downloadBtn.disabled = !on;
+  saveBtn.disabled = !on;
   downloadTip.hidden = on;
+  saveTip.hidden = on;
 }
 
 const fontReady = setFont('helvetica');
 
+// Every way of opening a PDF (button, drop zone, drag and drop) comes through here.
+// If the open file has edits that were neither saved nor downloaded, ask before replacing it.
+async function requestOpen(file) {
+  if (!file) return;
+  if (pdfBytes && isDirty()) {
+    const go = await askConfirm({
+      title: 'Open another PDF?',
+      desc: `"${fileName.textContent}" has changes you haven't saved or downloaded. Opening another PDF will discard them.`,
+      ok: 'Discard and open', cancel: 'Keep editing',
+    });
+    if (!go) return;
+  }
+  await openFile(file);
+}
+
+// Small yes / no dialog. Esc and Cancel answer no, and focus starts on Cancel.
+function askConfirm({ title, desc, ok, cancel }) {
+  return new Promise(resolve => {
+    confirmTitle.textContent = title;
+    confirmDesc.textContent = desc;
+    confirmOk.textContent = ok;
+    confirmCancel.textContent = cancel;
+    const done = answer => {
+      confirmDialog.classList.add('hidden');
+      confirmDialog.classList.remove('flex');
+      app.inert = false;
+      confirmOk.onclick = confirmCancel.onclick = confirmDialog.onkeydown = null;
+      resolve(answer);
+    };
+    confirmOk.onclick = () => done(true);
+    confirmCancel.onclick = () => done(false);
+    confirmDialog.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+    confirmDialog.classList.remove('hidden');
+    confirmDialog.classList.add('flex');
+    app.inert = true;                                       // keyboard focus stays in the dialog
+    confirmCancel.focus();
+  });
+}
+
 async function openFile(file) {
   if (!file) return;
-  outName = file.name.replace(/\.pdf$/i, '') + '-filled.pdf';
-  fileName.textContent = file.name;
+  await openBytes(new Uint8Array(await file.arrayBuffer()), file.name);
+}
+
+// `saved` (optional) is a record from the Save button: settings, areas, values and signatures to put back
+async function openBytes(bytes, name, saved) {
+  outName = name.replace(/\.pdf$/i, '') + '-filled.pdf';
+  fileName.textContent = name;
+  fileInfo.dataset.ready = 'true';
+  openBtn.classList.remove('hidden');
+  openBtn.classList.add('inline-flex');
+  pendingImage = null;
   empty.classList.add('hidden');
   for (const el of [pages, toolsBar]) { el.classList.remove('hidden'); el.classList.add('flex'); }
   pages.innerHTML = '';
   setMode('type');
   const ph = placeholder(595 * SCALE, 842 * SCALE);   // A4 until the real page size is known
   pages.appendChild(ph.el);
-  pdfBytes = new Uint8Array(await file.arrayBuffer());
+  hist.list = [];                                        // the previous file's undo list must not apply to this one
+  hist.i = -1;
+  syncHistoryButtons();
+  pdfBytes = bytes;
   await fontReady;
-  await render(ph);
+  if (saved) await applySavedSettings(saved.settings);   // before render: layout needs the saved font and size
+  await render(ph, saved);
+  if (saved) restoreValues(saved);
+  histReset();                                           // what is on screen now is the starting point for Undo
 }
 
 // Page-shaped shimmer shown where the next page will appear
@@ -229,10 +623,11 @@ function placeholder(w, h) {
   return { el, size, label };
 }
 
-async function render(ph) {
+async function render(ph, saved) {
   pageList = [];
   fields = [];
   overlays = [];
+  updateSizeHint();
   images = [];
   setDownloadEnabled(false);
   setStatus('Reading PDF…');
@@ -275,17 +670,20 @@ async function render(ph) {
 
     const widgets = (await page.getAnnotations()).filter(a => a.subtype === 'Widget' && a.fieldName && !a.readOnly);
     widgets.forEach(a => addField(div, vp, a));
-    // Flat or scanned page: find dotted lines and boxes in the image
-    if (!widgets.length) addDetected(div, vp, i - 1, canvas, ratio);
+    // Restoring: put back exactly the areas that were saved (detected, drawn and typed-anywhere).
+    // Otherwise, on a flat or scanned page, find dotted lines and boxes in the image.
+    if (saved) restoreOverlays(div, vp, i - 1, saved.overlays);
+    else if (!widgets.length) addDetected(div, vp, i - 1, canvas, ratio);
 
     wirePage(info, canvas);
     pages.insertBefore(wrap, ph.el);
     div.getBoundingClientRect();   // commit the hidden state so the fade runs
     div.classList.remove('loading');
+    applyWatermark(info);
   }
 
   ph.el.remove();
-  sidebar.classList.replace('opacity-60', 'opacity-100');
+  sidebar.dataset.ready = 'true';
   setDownloadEnabled(true);
   setStatus(statusText());
   pages.querySelector('.field, .overlay')?.focus();
@@ -319,6 +717,7 @@ function pagePoint(div, e) {
 const HINTS = {
   draw: 'Drag on the page to add a field · Esc to finish',
   sign: 'Click where the signature goes · Esc to cancel',
+  image: 'Click where the image goes · Esc to cancel',
   date: "Click where today's date goes · Esc to cancel",
 };
 
@@ -334,6 +733,7 @@ toolsBar.addEventListener('click', e => {
   const tool = e.target.closest('[data-tool]')?.dataset.tool;
   if (!tool) return;
   if (tool === 'sign') return openSignature();
+  if (tool === 'image') return imageInput.click();
   setMode(mode === tool ? 'type' : tool);
 });
 
@@ -350,7 +750,12 @@ function wirePage(p, canvas) {
     const pt = pagePoint(div, e);
     if (mode === 'type') addFreeText(div, vp, index, pt);
     else if (mode === 'date') { addFreeText(div, vp, index, pt, new Date().toLocaleDateString()); setMode('type'); }
-    else if (mode === 'sign' && signature) { addImage(div, vp, index, pt, signature); setMode('type'); }
+    else if (mode === 'sign' && signature) { addImage(div, vp, index, signature, { pt }); setMode('type'); }
+    else if (mode === 'image' && pendingImage) {
+      addImage(div, vp, index, pendingImage.png, { pt, label: pendingImage.label, fitPt: 200 });
+      pendingImage = null;
+      setMode('type');
+    }
   });
 
   // Add field: drag a rectangle
@@ -388,6 +793,7 @@ function addCustomField(div, vp, pageIndex, r) {
   const t = addOverlay(div, vp, pageIndex, { kind, ...r, align: 'left' });
   if (kind !== 'check') t.el.focus();
   setStatus(statusText());
+  commit();
 }
 
 // ---------- Real PDF form fields ----------
@@ -402,7 +808,6 @@ function addField(div, vp, a) {
     el = document.createElement(a.multiLine ? 'textarea' : 'input');
     el.value = a.fieldValue || '';
     if (a.maxLen) el.maxLength = a.maxLen;
-    el.addEventListener('input', () => applyCaps(el));
     type = 'text';
   } else if (a.fieldType === 'Btn' && (a.checkBox || a.radioButton)) {
     el = document.createElement('input');
@@ -430,23 +835,32 @@ function addField(div, vp, a) {
   fields.push({ name: a.fieldName, type, el, height: h, buttonValue: a.buttonValue });
 }
 
-function applyCaps(el) {
-  if (!settings.caps || el.value === el.value.toUpperCase()) return;
-  const { selectionStart: s, selectionEnd: e } = el;
-  el.value = el.value.toUpperCase();
-  el.setSelectionRange(s, e);
-}
-
 // ---------- Detected areas on flat / scanned pages ----------
+
+// Screen px of blank space between a detected line's baseline and the first printed ink above it
+// (a label, a box border, the line above), looking only at the line's own width. Infinity if nothing is within 60 pt.
+function headroomAbove(dark, W, l, ratio) {
+  const x1 = Math.max(0, Math.round(l.x1)), x2 = Math.min(W - 1, Math.round(l.x2));
+  const need = Math.max(2, (x2 - x1) * 0.02);                 // a few specks are not ink
+  const baseline = l.y - SCALE * ratio;
+  const top = l.y - Math.round(60 * SCALE * ratio);
+  for (let y = Math.round(l.y - 3 * ratio); y > top && y >= 0; y--) {   // start above the dots themselves
+    let n = 0;
+    for (let x = x1, row = y * W; x <= x2; x++) if (dark[row + x] && ++n >= need) return Math.max(0, (baseline - y) / ratio);
+  }
+  return Infinity;
+}
 
 function addDetected(div, vp, pageIndex, canvas, ratio) {
   const img = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-  const { lines, cells, order } = detectFields(img.data, canvas.width, canvas.height, SCALE * ratio);
+  const { lines, cells, order, dark } = detectFields(img.data, canvas.width, canvas.height, SCALE * ratio);
   const specs = [];
 
   for (const l of lines) {
-    // Text sits on the dotted line: baseline just above the dots
-    specs.push({ kind: 'line', left: l.x1 / ratio, width: (l.x2 - l.x1) / ratio, baseline: l.y / ratio - SCALE, align: 'left' });
+    // Text sits on the dotted line: baseline just above the dots.
+    // headroom = free height above it before printed ink, so we can warn when the text size is too tall.
+    specs.push({ kind: 'line', left: l.x1 / ratio, width: (l.x2 - l.x1) / ratio, baseline: l.y / ratio - SCALE, align: 'left',
+                 headroom: headroomAbove(dark, canvas.width, l, ratio) });
   }
 
   const boxes = cells.map(c => ({
@@ -507,12 +921,13 @@ function addOverlay(div, vp, pageIndex, s) {
   } else {
     el.autocomplete = 'off';
     el.spellcheck = false;
-    el.addEventListener('input', () => { applyCaps(el); fitText(item); });
+    el.addEventListener('input', () => fitText(item));
   }
   el.addEventListener('focus', () => showControls(item));
   div.appendChild(el);
   overlays.push(item);
   layout(item);
+  if (s.kind === 'line') updateSizeHint();
   return item;
 }
 
@@ -572,7 +987,7 @@ function renderCheck(t) {
   if (!t.checked) { t.el.innerHTML = ''; return; }
   const paths = MARKS[settings.mark].map(pts =>
     `<polyline points="${pts.map(([x, y]) => `${x * t.width},${y * t.height}`).join(' ')}"/>`).join('');
-  t.el.innerHTML = `<svg width="${t.width}" height="${t.height}" fill="none" stroke="#000" stroke-width="${markStroke(t)}"
+  t.el.innerHTML = `<svg width="${t.width}" height="${t.height}" fill="none" stroke="${settings.color}" stroke-width="${markStroke(t)}"
     stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 }
 
@@ -597,10 +1012,10 @@ function wireCell(t, prev, next, rest) {
   });
 }
 
-function addFreeText(div, vp, pageIndex, pt, value = '') {
+function addFreeText(div, vp, pageIndex, pt, value = '', focus = true) {
   const item = addOverlay(div, vp, pageIndex, { kind: 'free', left: pt.x, centerY: pt.y, width: 40, align: 'left' });
   const el = item.el;
-  el.value = settings.caps ? value.toUpperCase() : value;
+  el.value = value;
   fitText(item);
   el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') el.blur(); });
   el.addEventListener('blur', () => {
@@ -608,7 +1023,7 @@ function addFreeText(div, vp, pageIndex, pt, value = '') {
     if (active === item) hideControls();
     removeItem(item);
   });
-  el.focus();
+  if (focus) el.focus();
 }
 
 // ---------- Delete / resize handles ----------
@@ -675,6 +1090,7 @@ function removeItem(item) {
   item.el.remove();
   overlays = overlays.filter(t => t !== item);
   images = images.filter(t => t !== item);
+  commit();
 }
 
 sizeHandle.addEventListener('pointerdown', e => {
@@ -694,7 +1110,7 @@ sizeHandle.addEventListener('pointerdown', e => {
     }
     placeControls();
   };
-  const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+  const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); commit(); };
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
 });
@@ -809,22 +1225,29 @@ function trimmedSignature() {
 }
 
 // A placed signature: drag to move, corner handle to resize (keeps its proportions)
-function addImage(div, vp, pageIndex, pt, png) {
+// A placed picture: a signature or an inserted image. Drag to move, corner handle to resize (keeps its proportions).
+// png: PNG or JPEG data URL. opts: { pt } click position, { box } saved geometry when restoring,
+// { label } accessible name, { fitPt } the size it is first fitted into, in PDF points.
+function addImage(div, vp, pageIndex, png, { pt, box, label = 'Signature', fitPt = 120 } = {}) {
   const el = document.createElement('div');
   el.className = 'sig';
   el.tabIndex = 0;
-  el.setAttribute('aria-label', 'Signature');
+  el.setAttribute('aria-label', label);
   const img = document.createElement('img');
   img.alt = '';
   el.appendChild(img);
-  const item = { kind: 'sig', pageIndex, vp, el, png, left: 0, top: 0, width: 0, height: 0 };
+  const item = { kind: 'sig', pageIndex, vp, el, png, label, left: 0, top: 0, width: 0, height: 0 };
+  if (box) { Object.assign(item, box); placeImage(item); }   // restoring: size is known, no need to wait for the load
   img.onload = () => {
-    item.width = 120 * SCALE;                                  // about 4 cm wide
-    item.height = item.width * img.naturalHeight / img.naturalWidth;
+    if (box) return;
+    const k = Math.min(fitPt * SCALE / img.naturalWidth, fitPt * SCALE / img.naturalHeight);   // fit inside fitPt x fitPt
+    item.width = img.naturalWidth * k;
+    item.height = img.naturalHeight * k;
     item.left = pt.x - item.width / 2;
     item.top = pt.y - item.height / 2;
     placeImage(item);
     el.focus();
+    commit();
   };
   img.src = png;
   el.addEventListener('focus', () => showControls(item));
@@ -840,23 +1263,40 @@ function addImage(div, vp, pageIndex, pt, png) {
       placeImage(item);
       placeControls();
     };
-    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); commit(); };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
   });
   div.appendChild(el);
   images.push(item);
+  return item;
 }
 
 function placeImage(t) {
   Object.assign(t.el.style, { left: t.left + 'px', top: t.top + 'px', width: t.width + 'px', height: t.height + 'px' });
 }
 
-// ---------- Save ----------
+// ---------- Download ----------
 
 downloadBtn.onclick = async () => {
+  if (protect) {
+    const problem = passwordProblem();
+    if (problem) {
+      showPwMsg(problem);
+      flashStatus(problem);
+      (pwInput.value ? pwConfirm : pwInput).focus();
+      return;
+    }
+  }
+  if (wm.on && wmTextProblem()) {
+    showWmMsg();
+    flashStatus("The watermark has characters this font can't write", 4000);
+    wmText.focus();
+    return;
+  }
   const doc = await PDFLib.PDFDocument.load(pdfBytes);
   const form = doc.getForm();
+  const [cr, cg, cb] = [1, 3, 5].map(i => parseInt(settings.color.slice(i, i + 2), 16) / 255);
   let font;
   if (settings.font.bytes) {
     doc.registerFontkit(fontkit);
@@ -871,6 +1311,8 @@ downloadBtn.onclick = async () => {
         const tf = form.getTextField(f.name);
         tf.setText(f.el.value);
         tf.setFontSize(settings.size);
+        const da = (tf.acroField.getDefaultAppearance() || '').replace(/[\d.\-]+\s+[\d.\-]+\s+[\d.\-]+\s+rg|[\d.\-]+\s+g\b/g, '').trim();
+        tf.acroField.setDefaultAppearance(`${da} ${cr} ${cg} ${cb} rg`);
       }
       else if (f.type === 'checkbox') f.el.checked ? form.getCheckBox(f.name).check() : form.getCheckBox(f.name).uncheck();
       else if (f.type === 'radio' && f.el.checked) form.getRadioGroup(f.name).select(f.buttonValue);
@@ -882,6 +1324,7 @@ downloadBtn.onclick = async () => {
   if (fields.length && settings.font.bytes) form.updateFieldAppearances(font);
 
   const pdfPages = doc.getPages();
+  const color = PDFLib.rgb(cr, cg, cb);
   const toPdf = (t, x, y) => { const [px, py] = t.vp.convertToPdfPoint(x, y); return { x: px, y: py }; };
   const baseline = (t, lineTop, lineH) => lineTop + lineH / 2 + settings.font.k * t.fontPt * SCALE;
 
@@ -894,7 +1337,7 @@ downloadBtn.onclick = async () => {
           page.drawLine({
             start: toPdf(t, t.left + pts[i][0] * t.width, t.top + pts[i][1] * t.height),
             end: toPdf(t, t.left + pts[i + 1][0] * t.width, t.top + pts[i + 1][1] * t.height),
-            thickness: markStroke(t) / SCALE, lineCap: PDFLib.LineCapStyle.Round,
+            thickness: markStroke(t) / SCALE, color, lineCap: PDFLib.LineCapStyle.Round,
           });
         }
       }
@@ -906,13 +1349,13 @@ downloadBtn.onclick = async () => {
       if (t.kind === 'area') {
         const lineH = t.fontPt * LINE_GAP * SCALE;
         wrapLines(text, t.fontPt, t.width - PAD * 2).forEach((line, i) => {
-          if (line) page.drawText(line, { ...toPdf(t, t.left + PAD, baseline(t, t.top + i * lineH, lineH)), size: t.fontPt, font });
+          if (line) page.drawText(line, { ...toPdf(t, t.left + PAD, baseline(t, t.top + i * lineH, lineH)), size: t.fontPt, font, color });
         });
         continue;
       }
       const w = font.widthOfTextAtSize(text, t.fontPt) * SCALE;
       const x = t.align === 'center' ? t.left + (t.width - w) / 2 : t.left + PAD;
-      page.drawText(text, { ...toPdf(t, x, baseline(t, t.top, t.height)), size: t.fontPt, font });
+      page.drawText(text, { ...toPdf(t, x, baseline(t, t.top, t.height)), size: t.fontPt, font, color });
     } catch (err) {
       alert(`Could not write "${text}": ${err.message}\n(Try a different font for these characters.)`);
       return;
@@ -921,13 +1364,43 @@ downloadBtn.onclick = async () => {
 
   const embedded = {};
   for (const t of images) {
-    embedded[t.png] ||= await doc.embedPng(t.png);
+    embedded[t.png] ||= t.png.startsWith('data:image/jpeg') ? await doc.embedJpg(t.png) : await doc.embedPng(t.png);
     pdfPages[t.pageIndex].drawImage(embedded[t.png], {
       ...toPdf(t, t.left, t.top + t.height), width: t.width / SCALE, height: t.height / SCALE,
     });
   }
 
+  // Watermark goes last so it sits on top of everything else
+  const wmLabel = wm.text.trim();
+  if (wm.on && wmLabel) {
+    const wfont = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+    const w1 = wmWidthWith(wfont, wmLabel);
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(wm.color.slice(i, i + 2), 16) / 255);
+    for (const info of pageList) {
+      const p = wmPlace(info.vp.width / SCALE, info.vp.height / SCALE, w1);
+      const [x, y] = info.vp.convertToPdfPoint(p.ox * SCALE, p.oy * SCALE);
+      pdfPages[info.index].drawText(wmLabel, {
+        x, y, size: p.size, font: wfont, color: PDFLib.rgb(r, g, b), opacity: wm.opacity / 100,
+        rotate: PDFLib.degrees(wm.rotation + info.vp.rotation),   // a page turned by /Rotate needs the same turn added
+      });
+    }
+  }
+
   if (flatten) form.flatten();
+  if (protect) {
+    // One password opens the file. Nothing else is restricted: printing, copying and editing stay allowed.
+    try {
+      doc.encrypt({
+        userPassword: pwInput.value, ownerPassword: pwInput.value,
+        permissions: { printing: 'highResolution', modifying: true, copying: true, annotating: true,
+                       fillingForms: true, contentAccessibility: true, documentAssembly: true },
+      });
+    } catch (err) {
+      console.warn('Encrypt failed', err);
+      flashStatus("Couldn't password-protect the PDF, so nothing was downloaded", 4000);   // never hand out an unprotected file by mistake
+      return;
+    }
+  }
   const out = await doc.save();
   const url = URL.createObjectURL(new Blob([out], { type: 'application/pdf' }));
   const a = document.createElement('a');
@@ -935,4 +1408,289 @@ downloadBtn.onclick = async () => {
   a.download = outName;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  markClean();
 };
+
+// ---------- Saved work (one file, kept in this browser) ----------
+
+// IndexedDB, not localStorage: a PDF is binary and often several MB. localStorage holds ~5 MB of text,
+// so the file would need base64 (+33%) and would fail on the first large scan. IndexedDB stores the bytes as they are.
+const SAVED = { db: 'pdf-writer', store: 'saved', key: 'current' };
+
+function savedRun(mode, op) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(SAVED.db, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore(SAVED.store);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction(SAVED.store, mode);
+      const req = op(tx.objectStore(SAVED.store));
+      tx.oncomplete = () => { db.close(); resolve(req.result); };
+      tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  });
+}
+const savedGet = () => savedRun('readonly', s => s.get(SAVED.key));
+const savedPut = rec => savedRun('readwrite', s => s.put(rec, SAVED.key));   // same key: replaces the previous file
+const savedClear = () => savedRun('readwrite', s => s.delete(SAVED.key));
+
+// What the user has put on the pages (not the page itself, not the settings). Used by Save and by Undo / Redo.
+function captureContent() {
+  return {
+    fields: fields.map(f => ({ name: f.name, type: f.type, value: f.el.value, checked: f.el.checked })),
+    // Empty typed-anywhere boxes are removed on blur, so they are not worth keeping
+    overlays: overlays.filter(t => t.kind !== 'free' || t.el.value.trim()).map(t => ({
+      kind: t.kind, pageIndex: t.pageIndex, align: t.align,
+      left: t.left, top: t.top, width: t.width, height: t.height, baseline: t.baseline, centerY: t.centerY, headroom: t.headroom,
+      value: t.kind === 'check' ? '' : t.el.value, checked: !!t.checked,
+    })),
+    images: images.filter(t => t.width).map(t => ({
+      pageIndex: t.pageIndex, png: t.png, label: t.label, box: { left: t.left, top: t.top, width: t.width, height: t.height },
+    })),
+  };
+}
+
+function collectSaved() {
+  return {
+    name: fileName.textContent,
+    savedAt: Date.now(),
+    pdf: pdfBytes,
+    settings: { fontId: settings.font.id, size: settings.size, color: settings.color, mark: settings.mark, flatten, watermark: { ...wm } },
+    ...captureContent(),
+  };
+}
+
+async function applySavedSettings(s) {
+  setColor(s.color);
+  setSize(s.size);
+  settings.mark = s.mark;
+  markGroup.querySelectorAll('[data-mark]').forEach(b => b.setAttribute('aria-checked', b.dataset.mark === s.mark));
+  if (flatten !== !!s.flatten) flattenSwitch.click();
+  if (s.watermark) setWatermark(s.watermark);
+  if (s.fontId !== settings.font?.id) { syncFontUI(s.fontId); await setFont(s.fontId); }
+}
+
+function restoreOverlays(div, vp, pageIndex, saved) {
+  const items = [];
+  for (const s of saved) {
+    if (s.pageIndex !== pageIndex) continue;
+    if (s.kind === 'free') { addFreeText(div, vp, pageIndex, { x: s.left, y: s.centerY }, s.value, false); continue; }
+    const { value, checked, pageIndex: _p, ...spec } = s;
+    const t = addOverlay(div, vp, pageIndex, spec);
+    if (s.kind === 'check') { t.checked = checked; renderCheck(t); }
+    else { t.el.value = value; fitText(t); }
+    items.push(t);
+  }
+  const combs = items.filter(t => t.kind === 'cell');
+  combs.forEach((t, i) => wireCell(t, combs[i - 1], combs[i + 1], combs.slice(i + 1)));
+}
+
+// Real PDF form fields are rebuilt from the file, so match them by position and name
+function putFieldValues(list) {
+  list.forEach((v, i) => {
+    const f = fields[i];
+    if (!f || f.name !== v.name || f.type !== v.type) return;
+    if (f.type === 'checkbox' || f.type === 'radio') f.el.checked = v.checked; else f.el.value = v.value;
+  });
+}
+function putImages(list) {
+  for (const s of list) {
+    const p = pageList[s.pageIndex];
+    if (p) addImage(p.div, p.vp, s.pageIndex, s.png, { box: s.box, label: s.label });
+  }
+}
+function restoreValues(saved) {
+  putFieldValues(saved.fields);
+  putImages(saved.images);
+}
+
+// Status message that puts the normal status back after a moment
+let statusTimer;
+function flashStatus(text, ms = 2200) {
+  setStatus(text);
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => setStatus(statusText()), ms);
+}
+
+let saveTimer;
+function flashSaved(ok) {
+  saveLabel.textContent = ok ? 'Saved' : 'Not saved';
+  flashStatus(ok ? 'Saved in this browser' : 'Could not save (browser storage is blocked or full)');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { saveLabel.textContent = 'Save'; }, 2200);
+}
+
+saveBtn.onclick = async () => {
+  try { await savedPut(collectSaved()); markClean(); flashSaved(true); }
+  catch (err) { console.warn('Save failed', err); flashSaved(false); }
+};
+
+// On landing: offer to load the saved file, or delete it
+(async () => {
+  let rec;
+  try { rec = await savedGet(); } catch { return; }        // storage unavailable: behave as if nothing is saved
+  if (!rec?.pdf) return;
+  resumeName.textContent = rec.name;
+  resumeMeta.textContent = 'Saved ' + new Date(rec.savedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const close = () => { resumeDialog.classList.add('hidden'); resumeDialog.classList.remove('flex'); app.inert = false; };
+  resumeLoad.onclick = async () => { close(); await openBytes(rec.pdf, rec.name, rec); };
+  resumeDiscard.onclick = async () => { close(); try { await savedClear(); } catch (err) { console.warn('Delete failed', err); } };
+  for (const ev of ['dragover', 'drop']) resumeDialog.addEventListener(ev, e => e.preventDefault());   // a dropped PDF would open in the tab
+  resumeDialog.classList.remove('hidden');
+  resumeDialog.classList.add('flex');
+  app.inert = true;                                         // keyboard focus stays in the dialog
+  resumeLoad.focus();
+})();
+
+// ---------- Insert image ----------
+
+// PNG and JPEG are used as they are. WebP, GIF (first frame) and SVG are drawn onto a canvas and kept as PNG,
+// because a PDF can only embed PNG and JPEG. Big pictures are scaled down so the file and the saved copy stay small.
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml', 'image/gif'];
+const IMAGE_MAX_PX = 1600;
+
+async function imageToDataUrl(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();                                        // rejects when the file is not a readable image
+    const vector = file.type === 'image/svg+xml';
+    const w = img.naturalWidth || 300, h = img.naturalHeight || 300;   // an SVG without a size has none
+    const k = vector ? IMAGE_MAX_PX / Math.max(w, h) : Math.min(1, IMAGE_MAX_PX / Math.max(w, h));   // vectors are drawn large so they stay sharp
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * k));
+    canvas.height = Math.max(1, Math.round(h * k));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return file.type === 'image/jpeg' ? canvas.toDataURL('image/jpeg', 0.92) : canvas.toDataURL('image/png');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+imageInput.onchange = async () => {
+  const file = imageInput.files[0];
+  imageInput.value = '';
+  if (!file) return;
+  if (!IMAGE_TYPES.includes(file.type)) return flashStatus('Use a PNG, JPG, WebP, SVG or GIF image');
+  try {
+    pendingImage = { png: await imageToDataUrl(file), label: file.name };
+    setMode('image');
+  } catch (err) {
+    console.warn('Image failed', err);
+    flashStatus("Couldn't read that image");
+  }
+};
+
+// ---------- Undo / redo ----------
+
+// Every change to the pages (typing, ticks, adding / moving / resizing / deleting things) ends in commit(), which stores
+// a snapshot of captureContent(). Undo and Redo walk that list and put a snapshot back. Settings (font, size, colour)
+// are not part of it. Typing is grouped: a snapshot is taken when the user pauses or leaves the box.
+const HIST_MAX = 100;
+const hist = { list: [], i: -1 };
+let applying = false, commitTimer = 0;
+const pngIds = new Map();                                     // snapshots compare pictures by id, not by their (huge) data
+const pngId = p => { if (!pngIds.has(p)) pngIds.set(p, pngIds.size + 1); return pngIds.get(p); };
+const contentKey = c => JSON.stringify(c, (k, v) => (k === 'png' ? pngId(v) : v));
+
+// Key of the content as it was last saved, downloaded or loaded. Different from now = unsaved edits.
+let cleanKey = '';
+const markClean = () => { cleanKey = contentKey(captureContent()); };
+const isDirty = () => hist.list.length > 0 && contentKey(captureContent()) !== cleanKey;
+
+function histReset() {
+  clearTimeout(commitTimer);
+  commitTimer = 0;
+  pngIds.clear();
+  const c = captureContent();
+  hist.list = [{ c, key: contentKey(c) }];
+  hist.i = 0;
+  cleanKey = hist.list[0].key;
+  syncHistoryButtons();
+}
+
+function commit() {
+  if (applying || !hist.list.length) return;
+  clearTimeout(commitTimer);
+  commitTimer = 0;
+  const c = captureContent(), key = contentKey(c);
+  if (key === hist.list[hist.i].key) return;                  // nothing changed
+  hist.list.length = hist.i + 1;                              // a new change drops the redo branch
+  hist.list.push({ c, key });
+  if (hist.list.length > HIST_MAX) hist.list.shift();
+  hist.i = hist.list.length - 1;
+  syncHistoryButtons();
+}
+const commitSoon = () => { clearTimeout(commitTimer); commitTimer = setTimeout(commit, 600); };
+
+function applyContent(c) {
+  applying = true;
+  try {
+    const focusedAt = overlays.findIndex(t => t.el === document.activeElement);
+    hideControls();
+    for (const t of [...overlays, ...images]) t.el.remove();
+    overlays = [];
+    images = [];
+    putFieldValues(c.fields);
+    for (const p of pageList) restoreOverlays(p.div, p.vp, p.index, c.overlays);
+    putImages(c.images);
+    updateSizeHint();
+    setStatus(statusText());
+    if (focusedAt >= 0) overlays[focusedAt]?.el.focus({ preventScroll: true });
+  } finally {
+    applying = false;
+  }
+}
+
+function stepHistory(dir) {
+  if (!pdfBytes) return;
+  commit();                                                   // fold in typing that is still waiting for its pause
+  const next = hist.i + dir;
+  if (next < 0 || next >= hist.list.length) return;
+  hist.i = next;
+  applyContent(hist.list[next].c);
+  syncHistoryButtons();
+}
+const undo = () => stepHistory(-1);
+const redo = () => stepHistory(1);
+
+function syncHistoryButtons() {
+  undoBtn.disabled = hist.i <= 0;
+  redoBtn.disabled = hist.i >= hist.list.length - 1;
+}
+
+undoBtn.onclick = undo;
+redoBtn.onclick = redo;
+
+// Anything typed or ticked on a page ends up here (events bubble up from the fields)
+pages.addEventListener('input', commitSoon);
+pages.addEventListener('change', () => commit());
+pages.addEventListener('focusout', () => { if (commitTimer) commit(); });
+pages.addEventListener('click', e => { if (e.target.closest('.overlay.check')) commit(); });
+// The browser's Edit menu and touch gestures ask the field to undo itself; do it for the whole page instead
+pages.addEventListener('beforeinput', e => {
+  if (e.inputType === 'historyUndo') { e.preventDefault(); undo(); }
+  else if (e.inputType === 'historyRedo') { e.preventDefault(); redo(); }
+});
+
+// Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo. The size and colour boxes in the sidebar and the dialogs keep their own undo.
+document.addEventListener('keydown', e => {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  const isUndo = k === 'z' && !e.shiftKey;
+  const isRedo = (k === 'z' && e.shiftKey) || (k === 'y' && e.ctrlKey && !e.metaKey);
+  if (!isUndo && !isRedo) return;
+  if (e.target.closest?.('#sidebar input[type=text], #sigDialog, #resumeDialog')) return;
+  e.preventDefault();
+  isUndo ? undo() : redo();
+});
+
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+const mod = isMac ? '⌘' : 'Ctrl';
+undoBtn.title = `Undo (${mod}+Z)`;
+redoBtn.title = isMac ? 'Redo (⌘+Shift+Z)' : 'Redo (Ctrl+Shift+Z or Ctrl+Y)';
+document.querySelectorAll('[data-keys]').forEach(el => {
+  el.textContent = el.dataset.keys === 'undo' ? `${mod} Z` : `${mod} ⇧ Z`;
+});

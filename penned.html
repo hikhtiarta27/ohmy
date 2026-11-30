@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penned</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="config.js"></script>
+<script>
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+  // shadcn/ui tokens (zinc)
+  tailwind.config = {
+    theme: {
+      extend: {
+        // One UI font. `mono` is aliased to it too: Tailwind's reset gives <kbd>/<code> a monospace stack, which made the shortcut keys the odd one out.
+        fontFamily: { sans: ['var(--font-brand)'], mono: ['var(--font-brand)'] },
+        colors: {
+          border: 'hsl(var(--border))', input: 'hsl(var(--input))', ring: 'hsl(var(--ring))',
+          background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
+          primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
+          secondary: { DEFAULT: 'hsl(var(--secondary))', foreground: 'hsl(var(--secondary-foreground))' },
+          muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
+          accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
+          card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' },
+        },
+        borderColor: { DEFAULT: 'hsl(var(--border))' },
+        borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
+      },
+    },
+  };
+</script>
+<style>
+  :root {
+    --background: 0 0% 100%; --foreground: 240 10% 3.9%;
+    --card: 0 0% 100%; --card-foreground: 240 10% 3.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%;
+    --secondary: 240 4.8% 95.9%; --secondary-foreground: 240 5.9% 10%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%;
+    --accent: 240 4.8% 95.9%; --accent-foreground: 240 5.9% 10%;
+    --border: 240 5.9% 90%; --input: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --radius: 0.5rem;
+    /* Fillable-area highlight */
+    --hl: rgba(47,111,222,.10); --hl-hover: rgba(47,111,222,.18); --hl-focus: rgba(47,111,222,.24);
+    --hl-line: rgba(47,111,222,.55); --hl-accent: #2f6fde;
+    --field-font: Arial, Helvetica, sans-serif;
+    --field-color: #000000;
+  }
+  /* Dark theme: follows the system unless the toggle picked a theme (data-theme on <html>) */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) {
+      --background: 240 10% 3.9%; --foreground: 0 0% 98%;
+      --card: 240 10% 3.9%; --card-foreground: 0 0% 98%;
+      --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+      --secondary: 240 3.7% 15.9%; --secondary-foreground: 0 0% 98%;
+      --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%;
+      --accent: 240 3.7% 15.9%; --accent-foreground: 0 0% 98%;
+      --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    }
+    :root:not([data-theme=light]) .icon-moon { display:none; }
+    :root:not([data-theme=light]) .icon-sun { display:block; }
+  }
+  :root[data-theme=dark] {
+      --background: 240 10% 3.9%; --foreground: 0 0% 98%;
+      --card: 240 10% 3.9%; --card-foreground: 0 0% 98%;
+      --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+      --secondary: 240 3.7% 15.9%; --secondary-foreground: 0 0% 98%;
+      --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%;
+      --accent: 240 3.7% 15.9%; --accent-foreground: 0 0% 98%;
+      --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+  }
+  :root[data-theme=dark] .icon-moon { display:none; }
+  :root[data-theme=dark] .icon-sun { display:block; }
+  .icon-sun { display:none; }
+  input[type=range] { accent-color: hsl(var(--primary)); }
+  /* Before a PDF loads: dim only the controls. Text and the lock switch stay full strength so labels keep their contrast (4.5:1) and the switch state stays readable. */
+  #sidebar :is(#fontBtn, #sizeStepper, #sizeSlider, #colorHex, #markGroup) { transition: opacity .2s ease-out; }
+  #sidebar[data-ready=false] :is(#fontBtn, #sizeStepper, #sizeSlider, #colorHex, #markGroup) { opacity:.7; }
+
+  /* ---- Motion for the settings panel, the checkbox-mark choice and the size slider (transform and opacity; panel size eases too so the PDF area glides) ---- */
+  #sidebar { display:grid; grid-template-rows:minmax(0,1fr); grid-template-columns:minmax(0,1fr); overflow:hidden;
+             transition:grid-template-rows .25s ease-out, grid-template-columns .25s ease-out, opacity .2s ease-out; }
+  #sidebar > div > div { transition:transform .25s ease-out; }
+  /* Closing is quicker than opening; visibility flips at the end so hidden controls leave the tab order */
+  #sidebar[data-open=false] { grid-template-rows:0fr; opacity:0; visibility:hidden;
+             transition:grid-template-rows .2s ease-in, grid-template-columns .2s ease-in, opacity .15s ease-in, visibility 0s linear .2s; }
+  #sidebar[data-open=false] > div > div { transform:translateY(-8px); transition:transform .2s ease-in; }
+  @media (min-width:768px) {
+    #sidebar { grid-template-rows:minmax(0,1fr); grid-template-columns:18rem; }
+    #sidebar[data-open=false] { grid-template-rows:minmax(0,1fr); grid-template-columns:0px; }
+    #sidebar[data-open=false] > div > div { transform:translateX(-16px); }
+  }
+
+  /* Check / Cross: one highlight slides between the two options */
+  #markPill { position:absolute; top:4px; bottom:4px; left:4px; width:calc((100% - 12px) / 2); border-radius:calc(var(--radius) - 2px);
+              background:hsl(var(--background)); box-shadow:0 1px 2px rgba(0,0,0,.08); transition:transform .2s ease-out; }
+  #markGroup:has([data-mark=cross][aria-checked=true]) #markPill { transform:translateX(calc(100% + 4px)); }
+
+  /* Size slider: the real <input type=range> sits on top, invisible, so keyboard and touch still work; the visible track, fill and thumb are drawn from --p (0 to 100) */
+  .slider { --p:27.78; position:relative; height:20px; container-type:inline-size; }
+  .slider-track { position:absolute; left:0; right:0; top:50%; height:6px; margin-top:-3px; border-radius:9999px; overflow:hidden; background:hsl(var(--muted-foreground) / .25); }
+  .slider-fill { height:100%; background:hsl(var(--primary)); transform-origin:left; transform:scaleX(calc(var(--p) / 100)); transition:transform .2s ease-out; }
+  .slider-thumb { position:absolute; left:0; top:50%; width:16px; height:16px; margin-top:-8px; border-radius:9999px; pointer-events:none;
+                  background:hsl(var(--background)); border:2px solid hsl(var(--primary)); box-shadow:0 1px 2px rgba(0,0,0,.25);
+                  translate:calc((100cqw - 16px) * var(--p) / 100) 0; scale:1; transition:translate .2s ease-out, scale .15s ease-out; }
+  .slider input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; -webkit-appearance:none; appearance:none; background:transparent; }
+  .slider input::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; }
+  .slider input::-moz-range-thumb { width:16px; height:16px; border:0; }
+  .slider input:active ~ .slider-thumb { scale:1.15; }
+  .slider input:focus-visible ~ .slider-thumb { box-shadow:0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); }
+  /* While the finger is down the thumb follows it 1:1 (no easing); only the press-grow stays */
+  .slider.dragging .slider-thumb { transition:scale .15s ease-out; }
+  .slider.dragging .slider-fill { transition:none; }
+  @media (prefers-reduced-motion: reduce) {
+    #sidebar, #sidebar > div > div, #markPill, .slider-fill, .slider-thumb { transition:none !important; }
+  }
+
+  /* Reveal: content opens by growing from zero height while it fades and slides in 8px; closing is quicker. Everything below moves with it. */
+  .reveal { display:grid; grid-template-rows:0fr; visibility:hidden; margin-inline:-4px;
+            transition:grid-template-rows .2s ease-in, visibility 0s linear .2s; }
+  .reveal[data-open=true] { grid-template-rows:1fr; visibility:visible; transition:grid-template-rows .25s ease-out, visibility 0s; }
+  .reveal-inner { min-height:0; overflow:hidden; }
+  .reveal-body { padding:var(--pt, 4px) 4px 4px; opacity:0; transform:translateY(-8px); transition:opacity .15s ease-in, transform .2s ease-in; }
+  .reveal[data-open=true] .reveal-body { opacity:1; transform:none; transition:opacity .25s ease-out .05s, transform .25s ease-out; }
+  .chev { transition:transform .2s ease-out; }
+  [data-open=true] > button > .chev { transform:rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal, .chev { transition:none !important; }
+    .reveal-body { transform:none !important; transition:opacity .12s !important; }
+  }
+
+  /* Watermark: sits on top of the page art, never takes clicks. It fades in and out as it is added or removed. */
+  .wm { position:absolute; z-index:2; pointer-events:none; user-select:none; white-space:nowrap; line-height:1; font-weight:700;
+        font-family:Arial, Helvetica, sans-serif; font-kerning:none; font-variant-ligatures:none; animation:wm-in .2s ease-out; }
+  .wm.out { animation:wm-out .15s ease-in forwards; }
+  @keyframes wm-in { from { opacity:0; } }
+  @keyframes wm-out { to { opacity:0; } }
+  .page > .wm { transition:none; }
+  .wm-cell { display:grid; place-items:center; height:2rem; border-radius:calc(var(--radius) - 2px); transition:background-color .15s ease-out, transform .15s ease-out; cursor:pointer; }
+  .wm-cell:hover { background:hsl(var(--background) / .6); }
+  .wm-cell:active { transform:scale(.96); }
+  .wm-cell:focus-visible { outline:none; box-shadow:0 0 0 1px hsl(var(--ring)); }
+  .wm-cell > span { width:.5rem; height:.5rem; border-radius:9999px; background:hsl(var(--muted-foreground) / .45); transition:background-color .15s ease-out, transform .15s ease-out; }
+  .wm-cell[aria-checked=true] { background:hsl(var(--background)); box-shadow:0 1px 2px rgba(0,0,0,.08); }
+  .wm-cell[aria-checked=true] > span { background:hsl(var(--primary)); transform:scale(1.25); }
+  @media (prefers-reduced-motion: reduce) { .wm { animation-duration:.01ms !important; } .wm-cell, .wm-cell > span { transition:none; } }
+
+  /* Color swatch: fill the round button, no native frame */
+  input[type=color]::-webkit-color-swatch-wrapper { padding:0; }
+  input[type=color]::-webkit-color-swatch { border:0; border-radius:9999px; }
+  input[type=color]::-moz-color-swatch { border:0; border-radius:9999px; }
+  .shimmer { background: linear-gradient(100deg, #fff 30%, #f1f1f3 50%, #fff 70%) 0 0 / 300% 100%;
+             animation: shimmer 1.4s ease-in-out infinite; }
+  @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { .shimmer { animation: none; } }
+
+  /* PDF pages stay paper-white in both themes */
+  .page { position:relative; flex:none; background:#fff; cursor:text; }
+  .page canvas { display:block; }
+  /* The white sheet replaces the white placeholder at once; only its content fades in (no dark flash) */
+  .page > * { transition: opacity .3s ease-out; }
+  .page.loading > * { opacity: 0; }
+
+  /* Every fillable area: blue highlight at rest, stronger on hover and focus.
+     Outline is drawn with an inset shadow (no border/padding) so text sits exactly where the PDF will put it. */
+  .field, .overlay { position:absolute; margin:0; border:0; border-radius:2px; color:var(--field-color);
+                     font-family:var(--field-font); background:var(--hl);
+                     box-shadow:inset 0 0 0 1px var(--hl-line); transition:background .15s ease-out, box-shadow .15s ease-out; }
+  /* Text size too tall for this line: dark outline plus hatching (monochrome, shows on the white page in both themes) */
+  .overlay.tight { background:repeating-linear-gradient(135deg, rgba(24,24,27,.16) 0 3px, transparent 3px 7px);
+                   box-shadow:inset 0 0 0 1.5px #18181b; }
+  .field:hover, .overlay:hover { background:var(--hl-hover); }
+  .field:focus, .overlay:focus { outline:none; background:var(--hl-focus); box-shadow:inset 0 0 0 2px var(--hl-accent); }
+  .field { padding:0 2px; resize:none; }
+  .overlay { padding:0 2px; }
+  .overlay.cell, .overlay.mark { padding:0; text-align:center; }
+  .overlay.free { background:transparent; }
+  .overlay.area { padding:0 2px; resize:none; overflow:hidden; white-space:pre-wrap; overflow-wrap:break-word; }
+  .overlay.check { padding:0; cursor:pointer; display:block; }
+  .overlay.check svg { display:block; pointer-events:none; }
+
+  /* Zoom: the page keeps its PDF-scale layout and is scaled inside a wrapper sized to the zoomed page */
+  .page-wrap { position:relative; flex:none; }
+  .page-wrap > .page { position:absolute; left:0; top:0; transform-origin:0 0; }
+  main[data-mode=draw] .page { cursor:crosshair; }
+  main[data-mode=sign] .page, main[data-mode=date] .page, main[data-mode=image] .page { cursor:copy; }
+
+  /* Signature images, the field being drawn, and the delete / resize handles */
+  .sig { position:absolute; cursor:move; outline:none; touch-action:none; border-radius:2px; }
+  .sig img { width:100%; height:100%; display:block; pointer-events:none; user-select:none; }
+  .sig:hover, .sig:focus { box-shadow:0 0 0 1px var(--hl-accent); }
+  .draft { position:absolute; border:1.5px dashed var(--hl-accent); background:var(--hl); pointer-events:none; }
+  .ctl-del { position:absolute; z-index:5; width:18px; height:18px; border-radius:9999px; background:#18181b; color:#fff;
+             display:grid; place-items:center; cursor:pointer; box-shadow:0 1px 3px rgba(0,0,0,.3); }
+  .ctl-size { position:absolute; z-index:5; width:10px; height:10px; background:#fff; border:1.5px solid var(--hl-accent);
+              border-radius:2px; cursor:nwse-resize; touch-action:none; }
+</style>
+</head>
+<body class="bg-background font-sans text-foreground antialiased">
+<div id="app" class="flex min-h-screen flex-col md:h-screen">
+
+  <!-- Header -->
+  <header class="flex h-14 shrink-0 items-center gap-3 border-b px-4">
+    <button id="sidebarBtn" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Hide settings" title="Hide settings"
+            class="-ml-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md transition duration-150 ease-out active:scale-[.96] hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+    </button>
+    <a href="index.html" title="Back to Oh my" aria-label="Penned, back to Oh my" class="flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+      <div class="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </div>
+      <span class="whitespace-nowrap text-sm font-semibold">Penned</span>
+    </a>
+    <div id="fileInfo" class="hidden min-w-0 items-center gap-3 sm:data-[ready=true]:flex">
+      <div class="h-4 w-px bg-border"></div>
+      <span id="fileName" class="min-w-0 truncate text-sm text-muted-foreground"></span>
+    </div>
+    <div class="hidden sm:flex"><span id="statusBadge" class="hidden shrink-0 items-center rounded-md border border-transparent bg-secondary px-2.5 py-0.5 text-xs font-semibold text-secondary-foreground"></span></div>
+    <div class="ml-auto flex items-center gap-2">
+      <button id="themeBtn" aria-label="Toggle light or dark mode" title="Toggle light or dark mode"
+              class="inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+      <!-- Shown once a PDF is open (before that, the drop zone has the Choose PDF button) -->
+      <button id="openBtn" type="button" aria-label="Open another PDF" title="Open another PDF" class="hidden h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5Z"/><path d="M14 2v6h6"/></svg>
+        <span class="hidden sm:inline">Open PDF</span>
+      </button>
+      <!-- One saved file per browser (IndexedDB). Saving again replaces it. -->
+      <div class="group relative">
+      <button id="saveBtn" disabled aria-label="Save to this browser" class="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
+        <span id="saveLabel" class="hidden sm:inline">Save</span>
+      </button>
+      <div id="saveTip" role="tooltip" class="pointer-events-none absolute right-0 top-full z-20 mt-2 whitespace-nowrap rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground opacity-0 shadow-md transition-opacity duration-150 ease-out group-hover:opacity-100">Open a PDF first</div>
+      </div>
+      <div class="group relative">
+      <button id="downloadBtn" disabled class="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        <span class="hidden sm:inline">Download</span>
+      </button>
+      <div id="downloadTip" role="tooltip" class="pointer-events-none absolute right-0 top-full z-20 mt-2 whitespace-nowrap rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground opacity-0 shadow-md transition-opacity duration-150 ease-out group-hover:opacity-100">Open a PDF first</div>
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept="application/pdf" class="sr-only">
+    <input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" class="sr-only" tabindex="-1" aria-hidden="true">
+  </header>
+
+  <div class="flex min-h-0 flex-1 flex-col md:flex-row">
+
+    <!-- Settings -->
+    <aside id="sidebar" data-ready="false" data-open="true" class="shrink-0 border-b md:border-b-0 md:border-r">
+    <div id="sidebarScroll" class="min-h-0 min-w-0 overflow-x-hidden overflow-y-auto"><div class="space-y-6 p-4 md:min-w-[16rem]">
+      <section class="space-y-4">
+        <div class="space-y-1.5">
+          <h2 class="text-sm font-semibold">Text</h2>
+          <p class="text-xs text-muted-foreground">Applies to everything you type.</p>
+        </div>
+        <div class="flex min-h-11 items-center justify-between gap-4">
+          <label for="colorInput" class="text-[13px] font-medium leading-none text-muted-foreground">Text color</label>
+          <div class="flex items-center gap-2">
+            <input id="colorHex" type="text" value="#000000" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex color"
+                   class="h-8 w-20 rounded-md border border-input bg-transparent px-2 text-xs uppercase tabular-nums text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+            <input id="colorInput" type="color" value="#000000" class="h-8 w-8 cursor-pointer rounded-full border border-input bg-transparent p-0.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="sizeInput" class="text-[13px] font-medium leading-none text-muted-foreground">Text size</label>
+            <div class="flex items-center gap-1.5">
+              <!-- Custom stepper: a text field (accepts "11,5" or "11.5") between - and + buttons, 0.5 pt per click -->
+              <div id="sizeStepper" class="flex h-8 items-center rounded-md border border-input shadow-sm focus-within:ring-1 focus-within:ring-ring">
+                <button id="sizeDec" type="button" aria-label="Decrease text size" class="grid h-full w-8 place-items-center rounded-l-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-40">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+                </button>
+                <input id="sizeInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="11" aria-label="Text size in points"
+                       class="h-full w-11 border-x border-input bg-transparent text-center text-sm tabular-nums focus:outline-none">
+                <button id="sizeInc" type="button" aria-label="Increase text size" class="grid h-full w-8 place-items-center rounded-r-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-40">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+                </button>
+              </div>
+              <span class="text-sm text-muted-foreground">pt</span>
+            </div>
+          </div>
+          <div id="sizeSlider" class="slider">
+            <div class="slider-track"><div class="slider-fill"></div></div>
+            <input id="sizeRange" type="range" min="6" max="24" step="0.5" value="11" aria-label="Text size">
+            <span class="slider-thumb"></span>
+          </div>
+          <!-- Shown only while the size is too tall for some detected lines; the same lines are hatched on the page -->
+          <div id="sizeHint" role="status" class="hidden items-start gap-2 rounded-md border bg-muted px-3 py-2.5 text-xs leading-relaxed">
+            <svg class="mt-0.5 shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            <div class="space-y-1.5">
+              <p class="font-medium">Your text may overlap the printed form</p>
+              <p id="sizeHintText" class="text-muted-foreground"></p>
+              <button id="sizeFit" type="button" class="rounded-sm font-medium underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"></button>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <label id="fontLabel" for="fontBtn" class="text-[13px] font-medium leading-none text-muted-foreground">Font family</label>
+          <!-- Custom listbox (replaces the native select, whose menu can't be styled) -->
+          <button id="fontBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="fontList"
+                  class="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-left text-sm shadow-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+            <span id="fontName" class="truncate"></span>
+            <svg class="shrink-0 text-muted-foreground transition-transform duration-150" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="fontList" role="listbox" aria-labelledby="fontLabel" tabindex="-1"
+               class="fixed z-40 hidden overflow-y-auto rounded-md border bg-background p-1 text-sm text-foreground shadow-md focus-visible:outline-none"></div>
+        </div>
+        <div class="space-y-2">
+          <p class="text-[13px] font-medium leading-none text-muted-foreground">Font preview</p>
+          <p id="fontPreview" class="truncate rounded-md border bg-white px-3 py-1.5" style="font-family:var(--field-font);color:var(--field-color);font-size:16.5px">The quick brown fox 0123</p>
+        </div>
+      </section>
+
+      <div class="h-px bg-border"></div>
+
+      <section class="space-y-3">
+        <div class="space-y-1.5">
+          <h2 class="text-sm font-semibold">Checkbox</h2>
+          <p class="text-xs text-muted-foreground">Mark used when you tick a box.</p>
+        </div>
+        <div id="markGroup" role="radiogroup" aria-label="Checkbox mark" class="relative grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+          <span id="markPill" aria-hidden="true"></span>
+          <button role="radio" data-mark="check" aria-checked="true" class="inline-flex h-8 items-center justify-center gap-2 relative z-10 rounded-md text-sm font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Check</button>
+          <button role="radio" data-mark="cross" aria-checked="false" class="inline-flex h-8 items-center justify-center gap-2 relative z-10 rounded-md text-sm font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>Cross</button>
+        </div>
+      </section>
+
+      <div class="h-px bg-border"></div>
+
+      <section class="space-y-4">
+        <h2 class="text-sm font-semibold">Watermark</h2>
+        <div class="flex items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <label for="wmSwitch" class="text-[13px] font-medium leading-none text-muted-foreground">Add a watermark</label>
+            <p class="text-xs text-muted-foreground">Printed on top of every page.</p>
+          </div>
+          <button id="wmSwitch" role="switch" aria-checked="false" data-state="unchecked"
+                  class="inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=unchecked]:border-muted-foreground data-[state=unchecked]:bg-background">
+            <span data-state="unchecked" class="group pointer-events-none grid h-4 w-4 place-items-center rounded-full shadow-lg transition-[transform,background-color] data-[state=checked]:translate-x-4 data-[state=checked]:bg-background data-[state=unchecked]:translate-x-0 data-[state=unchecked]:bg-muted-foreground"><svg class="hidden h-3 w-3 text-primary group-data-[state=checked]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+          </button>
+        </div>
+        <div id="wmFields" class="reveal !mt-0" data-open="false" inert><div class="reveal-inner"><div class="reveal-body space-y-4" style="--pt:16px">
+          <div class="space-y-2">
+            <label for="wmText" class="text-[13px] font-medium leading-none text-muted-foreground">Text</label>
+            <input id="wmText" type="text" value="DRAFT" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Confidential" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+            <p id="wmMsg" role="alert" class="hidden text-xs font-medium"></p>
+          </div>
+          <div class="flex min-h-11 items-center justify-between gap-4">
+            <label for="wmColor" class="text-[13px] font-medium leading-none text-muted-foreground">Color</label>
+            <div class="flex items-center gap-2">
+              <input id="wmHex" type="text" value="#808080" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Watermark hex color"
+                     class="h-8 w-20 rounded-md border border-input bg-transparent px-2 text-xs uppercase tabular-nums text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+              <input id="wmColor" type="color" value="#808080" class="h-8 w-8 cursor-pointer rounded-full border border-input bg-transparent p-0.5 shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+            </div>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="wmOpacityInput" class="text-[13px] font-medium leading-none text-muted-foreground">Opacity</label>
+              <div class="flex items-center gap-1.5">
+                <div class="flex h-8 items-center rounded-md border border-input shadow-sm focus-within:ring-1 focus-within:ring-ring">
+                  <button id="wmOpacityDec" type="button" aria-label="Decrease opacity" class="grid h-full w-8 place-items-center rounded-l-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-40">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+                  </button>
+                  <input id="wmOpacityInput" type="text" autocomplete="off" spellcheck="false" value="25" aria-label="Opacity in percent"
+                         class="h-full w-11 border-x border-input bg-transparent text-center text-sm tabular-nums focus:outline-none">
+                  <button id="wmOpacityInc" type="button" aria-label="Increase opacity" class="grid h-full w-8 place-items-center rounded-r-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-40">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+                  </button>
+                </div>
+                <span class="w-3 text-sm text-muted-foreground">%</span>
+              </div>
+            </div>
+            <div class="slider">
+              <div class="slider-track"><div class="slider-fill"></div></div>
+              <input id="wmOpacityRange" type="range" min="1" max="100" step="1" value="25" aria-label="Opacity">
+              <span class="slider-thumb"></span>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="wmRotationInput" class="text-[13px] font-medium leading-none text-muted-foreground">Rotation</label>
+              <div class="flex items-center gap-1.5">
+                <div class="flex h-8 items-center rounded-md border border-input shadow-sm focus-within:ring-1 focus-within:ring-ring">
+                  <button id="wmRotationDec" type="button" aria-label="Decrease rotation" class="grid h-full w-8 place-items-center rounded-l-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-40">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+                  </button>
+                  <input id="wmRotationInput" type="text" autocomplete="off" spellcheck="false" value="45" aria-label="Rotation in degrees"
+                         class="h-full w-11 border-x border-input bg-transparent text-center text-sm tabular-nums focus:outline-none">
+                  <button id="wmRotationInc" type="button" aria-label="Increase rotation" class="grid h-full w-8 place-items-center rounded-r-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-40">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+                  </button>
+                </div>
+                <span class="w-3 text-sm text-muted-foreground">°</span>
+              </div>
+            </div>
+            <div class="slider">
+              <div class="slider-track"><div class="slider-fill"></div></div>
+              <input id="wmRotationRange" type="range" min="-180" max="180" step="1" value="45" aria-label="Rotation">
+              <span class="slider-thumb"></span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <span id="wmPosLabel" class="text-[13px] font-medium leading-none text-muted-foreground">Position</span>
+            <div id="wmGrid" role="radiogroup" aria-labelledby="wmPosLabel" class="grid w-[8.25rem] grid-cols-3 gap-1 rounded-lg bg-muted p-1">
+              <button type="button" role="radio" data-ax="left" data-ay="top" aria-checked="false" tabindex="-1" aria-label="Top left" class="wm-cell"><span></span></button>
+              <button type="button" role="radio" data-ax="center" data-ay="top" aria-checked="false" tabindex="-1" aria-label="Top center" class="wm-cell"><span></span></button>
+              <button type="button" role="radio" data-ax="right" data-ay="top" aria-checked="false" tabindex="-1" aria-label="Top right" class="wm-cell"><span></span></button>
+              <button type="button" role="radio" data-ax="left" data-ay="middle" aria-checked="false" tabindex="-1" aria-label="Middle left" class="wm-cell"><span></span></button>
+              <button type="button" role="radio" data-ax="center" data-ay="middle" aria-checked="true" tabindex="0" aria-label="Center" class="wm-cell"><span></span></button>
+              <button type="button" role="radio" data-ax="right" data-ay="middle" aria-checked="false" tabindex="-1" aria-label="Middle right" class="wm-cell"><span></span></button>
+              <button type="button" role="radio" data-ax="left" data-ay="bottom" aria-checked="false" tabindex="-1" aria-label="Bottom left" class="wm-cell"><span></span></button>
+              <button type="button" role="radio" data-ax="center" data-ay="bottom" aria-checked="false" tabindex="-1" aria-label="Bottom center" class="wm-cell"><span></span></button>
+              <button type="button" role="radio" data-ax="right" data-ay="bottom" aria-checked="false" tabindex="-1" aria-label="Bottom right" class="wm-cell"><span></span></button>
+            </div>
+          </div>
+        </div></div></div>
+      </section>
+
+      <div class="h-px bg-border"></div>
+
+      <section class="space-y-4">
+        <h2 class="text-sm font-semibold">Export</h2>
+        <div class="flex items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <label for="flattenSwitch" class="text-[13px] font-medium leading-none text-muted-foreground">Lock fields after download</label>
+            <p class="text-xs text-muted-foreground">Recipients can't edit them.</p>
+          </div>
+          <button id="flattenSwitch" role="switch" aria-checked="false" data-state="unchecked"
+                  class="inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=unchecked]:border-muted-foreground data-[state=unchecked]:bg-background">
+            <span data-state="unchecked" class="group pointer-events-none grid h-4 w-4 place-items-center rounded-full shadow-lg transition-[transform,background-color] data-[state=checked]:translate-x-4 data-[state=checked]:bg-background data-[state=unchecked]:translate-x-0 data-[state=unchecked]:bg-muted-foreground"><svg class="hidden h-3 w-3 text-primary group-data-[state=checked]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+          </button>
+        </div>
+        <div class="flex items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <label for="protectSwitch" class="text-[13px] font-medium leading-none text-muted-foreground">Password protect</label>
+            <p class="text-xs text-muted-foreground">Ask for a password to open the PDF.</p>
+          </div>
+          <button id="protectSwitch" role="switch" aria-checked="false" data-state="unchecked"
+                  class="inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=unchecked]:border-muted-foreground data-[state=unchecked]:bg-background">
+            <span data-state="unchecked" class="group pointer-events-none grid h-4 w-4 place-items-center rounded-full shadow-lg transition-[transform,background-color] data-[state=checked]:translate-x-4 data-[state=checked]:bg-background data-[state=unchecked]:translate-x-0 data-[state=unchecked]:bg-muted-foreground"><svg class="hidden h-3 w-3 text-primary group-data-[state=checked]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+          </button>
+        </div>
+        <!-- Shown while Password protect is on. The password is never saved or stored anywhere. -->
+        <div id="protectFields" class="reveal !mt-0" data-open="false" inert><div class="reveal-inner"><div class="reveal-body space-y-3" style="--pt:16px">
+          <div class="space-y-2">
+            <label for="pwInput" class="text-[13px] font-medium leading-none text-muted-foreground">Password</label>
+            <div class="relative">
+              <input id="pwInput" type="password" autocomplete="new-password" spellcheck="false" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring pr-10">
+              <button id="pwToggle" type="button" aria-label="Show password" aria-pressed="false" class="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+                <svg id="pwEye" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg id="pwEyeOff" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <label for="pwConfirm" class="text-[13px] font-medium leading-none text-muted-foreground">Repeat password</label>
+            <input id="pwConfirm" type="password" autocomplete="new-password" spellcheck="false" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+          </div>
+          <p id="pwMsg" role="alert" class="hidden text-xs font-medium"></p>
+          <p class="text-xs leading-relaxed text-muted-foreground">Write it down. If you forget it, nobody can open the file again.</p>
+        </div></div></div>
+      </section>
+
+      <div class="hidden h-px bg-border md:block"></div>
+
+      <div id="shortcuts" class="group hidden md:block" data-open="false">
+        <button id="shortcutsBtn" type="button" aria-expanded="false" aria-controls="shortcutsList" class="-mx-1 flex w-[calc(100%+.5rem)] cursor-pointer items-center justify-between rounded-md px-1 py-0.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">Shortcuts<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div id="shortcutsList" class="reveal" data-open="false" inert><div class="reveal-inner"><div class="reveal-body" style="--pt:12px">
+        <ul class="space-y-2 text-sm text-muted-foreground">
+          <li class="flex items-center justify-between gap-2">Next field <kbd class="rounded border bg-muted px-1.5 text-foreground text-[11px] font-medium tabular-nums">Tab</kbd></li>
+          <li class="flex items-center justify-between gap-2">Previous field <kbd class="rounded border bg-muted px-1.5 text-foreground text-[11px] font-medium tabular-nums">Shift Tab</kbd></li>
+          <li class="flex items-center justify-between gap-2">Previous box <kbd class="rounded border bg-muted px-1.5 text-foreground text-[11px] font-medium tabular-nums">Backspace</kbd></li>
+          <li class="flex items-center justify-between gap-2">Tick a checkbox <kbd class="rounded border bg-muted px-1.5 text-foreground text-[11px] font-medium tabular-nums">Space</kbd></li>
+          <li class="flex items-center justify-between gap-2">Undo <kbd class="rounded border bg-muted px-1.5 text-foreground text-[11px] font-medium tabular-nums" data-keys="undo">Ctrl Z</kbd></li>
+          <li class="flex items-center justify-between gap-2">Redo <kbd class="rounded border bg-muted px-1.5 text-foreground text-[11px] font-medium tabular-nums" data-keys="redo">Ctrl Shift Z</kbd></li>
+          <li class="flex items-center justify-between gap-2">Leave a tool <kbd class="rounded border bg-muted px-1.5 text-foreground text-[11px] font-medium tabular-nums">Esc</kbd></li>
+        </ul>
+        </div></div></div>
+      </div>
+    </div></div>
+    </aside>
+
+    <!-- Document -->
+    <main id="main" class="relative min-h-[70vh] flex-1 overflow-auto bg-muted/50 md:min-h-0">
+      <!-- Upload area: same box as Sable's (only the words differ). The whole area is the button; dragging a file over it highlights it. -->
+      <label id="empty" for="fileInput" data-drag="false" class="group absolute inset-4 grid cursor-pointer place-items-center rounded-xl border-2 border-dashed border-input text-center transition-colors hover:bg-accent/50 data-[drag=true]:border-primary data-[drag=true]:bg-primary/5">
+        <div class="max-w-sm space-y-2 px-6">
+          <svg class="mx-auto text-muted-foreground" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8" opacity=".5"/><path d="M8 17h5" opacity=".5"/></svg>
+          <p class="text-base font-medium"><span class="group-data-[drag=true]:hidden">Drop a PDF here, or click to choose</span><span class="hidden group-data-[drag=true]:inline">Release to open</span></p>
+          <p class="text-sm text-muted-foreground">Penned finds fillable fields, dotted lines, boxes and table cells for you. Type, tick, sign, then download. Nothing is uploaded.</p>
+        </div>
+      </label>
+      <div id="toolsBar" class="pointer-events-none sticky left-0 top-0 z-30 hidden flex-col items-center gap-2 p-3">
+        <div class="pointer-events-auto flex items-center gap-1 rounded-lg border bg-background/95 p-1 shadow-sm backdrop-blur">
+          <button id="undoBtn" type="button" disabled aria-label="Undo" class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+          <button id="redoBtn" type="button" disabled aria-label="Redo" class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+          <div class="mx-1 h-5 w-px bg-border"></div>
+          <button data-tool="type" aria-pressed="true" title="Type in fields, click anywhere to add text" class="tool inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[pressed=true]:bg-accent aria-[pressed=true]:text-foreground">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 22h-1a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4h1"/><path d="M7 22h1a4 4 0 0 0 4-4v-1"/><path d="M7 2h1a4 4 0 0 1 4 4v1"/></svg><span class="hidden sm:inline">Type</span></button>
+          <button data-tool="draw" aria-pressed="false" title="Drag on the page to add a field" class="tool inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[pressed=true]:bg-accent aria-[pressed=true]:text-foreground">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 3"/><path d="M12 8v8M8 12h8"/></svg><span class="hidden sm:inline">Add field</span></button>
+          <button data-tool="sign" aria-pressed="false" title="Place your signature" class="tool inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[pressed=true]:bg-accent aria-[pressed=true]:text-foreground">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 17-2.16-1.87a.5.5 0 0 0-.84.37v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.55-4-3.97-8.5-4a1 1 0 0 0 0 5c4.15 0 4.75-11.3 5.71-13.5a2.5 2.5 0 1 1 3.31 3.28"/><path d="M3 21h18"/></svg><span class="hidden sm:inline">Signature</span></button>
+          <button data-tool="image" aria-pressed="false" title="Insert an image (PNG, JPG, WebP, SVG, GIF)" class="tool inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[pressed=true]:bg-accent aria-[pressed=true]:text-foreground">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg><span class="hidden sm:inline">Image</span></button>
+          <button data-tool="date" aria-pressed="false" title="Place today's date" class="tool inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[pressed=true]:bg-accent aria-[pressed=true]:text-foreground">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span class="hidden sm:inline">Date</span></button>
+          <div class="mx-1 h-5 w-px bg-border"></div>
+          <button id="zoomOut" title="Zoom out" aria-label="Zoom out" class="tool inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[pressed=true]:bg-accent aria-[pressed=true]:text-foreground"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button>
+          <button id="zoomReset" title="Reset zoom" class="tool inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[pressed=true]:bg-accent aria-[pressed=true]:text-foreground w-14 justify-center tabular-nums">100%</button>
+          <button id="zoomIn" title="Zoom in" aria-label="Zoom in" class="tool inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[pressed=true]:bg-accent aria-[pressed=true]:text-foreground"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg></button>
+        </div>
+        <p id="toolHint" class="hidden rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground shadow-md"></p>
+      </div>
+      <div id="pages" class="hidden w-max min-w-full flex-col items-center gap-6 p-6 pt-0"></div>
+    </main>
+  </div>
+</div>
+
+<!-- Asks before something would throw away edits (opening another PDF). Esc or Cancel keeps the work. -->
+<div id="confirmDialog" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
+  <div role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmDesc" class="w-full max-w-sm space-y-4 rounded-lg border bg-background p-6 text-foreground shadow-lg">
+    <div class="space-y-1.5">
+      <h2 id="confirmTitle" class="text-lg font-semibold leading-none"></h2>
+      <p id="confirmDesc" class="text-sm text-muted-foreground"></p>
+    </div>
+    <div class="flex justify-end gap-2">
+      <button id="confirmCancel" type="button" class="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"></button>
+      <button id="confirmOk" type="button" class="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Shown on landing when a saved file exists. No Esc / backdrop dismiss: both buttons change what is stored, so the user picks one. -->
+<div id="resumeDialog" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
+  <div role="alertdialog" aria-modal="true" aria-labelledby="resumeTitle" aria-describedby="resumeDesc" class="w-full max-w-sm space-y-4 rounded-lg border bg-background p-6 text-foreground shadow-lg">
+    <div class="space-y-1.5">
+      <h2 id="resumeTitle" class="text-lg font-semibold leading-none">Continue where you left off?</h2>
+      <p id="resumeDesc" class="text-sm text-muted-foreground">You have a file saved in this browser. Load it, or delete it to start fresh.</p>
+    </div>
+    <div class="rounded-md border bg-muted px-3 py-2.5">
+      <p id="resumeName" class="truncate text-sm font-medium"></p>
+      <p id="resumeMeta" class="text-xs text-muted-foreground"></p>
+    </div>
+    <div class="flex justify-end gap-2">
+      <button id="resumeDiscard" type="button" class="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">Delete saved file</button>
+      <button id="resumeLoad" type="button" class="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">Load saved file</button>
+    </div>
+  </div>
+</div>
+
+<!-- Signature dialog -->
+<div id="sigDialog" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
+  <div role="dialog" aria-modal="true" aria-labelledby="sigTitle" class="w-full max-w-lg space-y-4 rounded-lg border bg-background p-6 text-foreground shadow-lg">
+    <div class="space-y-1.5">
+      <h2 id="sigTitle" class="text-lg font-semibold leading-none">Your signature</h2>
+      <p class="text-sm text-muted-foreground">Draw it with your mouse or finger, or upload an image. It's kept in this browser for next time.</p>
+    </div>
+    <div class="relative">
+      <canvas id="sigCanvas" class="block h-44 w-full touch-none rounded-md border bg-white"></canvas>
+      <p id="sigEmpty" class="pointer-events-none absolute inset-0 grid place-items-center text-sm text-zinc-400">Sign here</p>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex gap-2">
+        <button id="sigClear" class="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring h-8">Clear</button>
+        <button id="sigUpload" class="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring h-8">Upload image</button>
+        <input id="sigFile" type="file" accept="image/png,image/jpeg" class="sr-only">
+      </div>
+      <div class="flex gap-2">
+        <button id="sigCancel" class="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">Cancel</button>
+        <button id="sigUse" disabled class="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50">Place signature</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<!-- @cantoo/pdf-lib: a maintained fork of pdf-lib with the same API plus AES-256 PDF encryption (used by Password protect) -->
+<script src="https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js"></script>
+<!-- The fork needs its own fontkit build: with @pdf-lib/fontkit, embedding a Google font fails ("reading 'pos'") -->
+<script src="https://cdn.jsdelivr.net/npm/@cantoo/fontkit@2.0.12/dist/fontkit.umd.min.js"></script>
+<script src="detect.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

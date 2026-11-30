@@ -554,7 +554,8 @@
       hero.style.minHeight = wide.matches ? (cards.clientHeight - pad) + 'px' : '';   // hero fills the pane on wide screens
     }
 
-    function frame() {
+    let sp = null, last = 0;                                                            // smoothed hero progress (chases the scroll)
+    function frame(now = performance.now()) {
       queued = false;
       const on = wide.matches, fly = on && !still.matches;
       document.documentElement.classList.toggle('fly', fly);
@@ -563,9 +564,20 @@
         heroBody.style.opacity = heroBody.style.pointerEvents = '';
         links.forEach(a => a.style.opacity = '');
         panels.forEach(el => el.style.opacity = '');
+        sp = null;
         return;
       }
-      const range = Math.max(hero.offsetHeight * .5, 1), p = clamp(cards.scrollTop / range);
+      const range = Math.max(hero.offsetHeight * .5, 1), target = clamp(cards.scrollTop / range);
+      // One continuous value eases toward the scroll position (about 70ms lag, so slow scrolls still track 1:1) and can
+      // never travel faster than 450ms end to end (the ease-out and stagger make each name land in about 250 to 350ms), so a fast flick cannot make the names jump. Eases out, no overshoot.
+      const dt = Math.min(now - last, 50) || 16; last = now;
+      if (sp === null || still.matches) sp = target;
+      else {
+        const step = (target - sp) * (1 - Math.exp(-dt / 70)), cap = dt / 450;
+        sp += Math.max(-cap, Math.min(cap, step));
+        if (Math.abs(target - sp) < .002) sp = target;
+      }
+      const p = sp;
       const from = names.map(n => n.getBoundingClientRect()), to = labels.map(l => l.getBoundingClientRect());
       const top = cards.getBoundingClientRect().top, h = cards.clientHeight;
       const box = panels.map(el => el.getBoundingClientRect());
@@ -590,6 +602,7 @@
         links[i].classList.toggle('on', i === k);
         if (i === k) links[i].setAttribute('aria-current', 'true'); else links[i].removeAttribute('aria-current');
       });
+      if (sp !== target) req();                                                         // keep easing until it settles
     }
 
     let queued = false;

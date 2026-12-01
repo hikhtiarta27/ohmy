@@ -197,6 +197,25 @@
   .sl-match { display: inline-flex; align-items: center; gap: .8cqw; align-self: start; padding: .6cqw 1.4cqw; border-radius: 1cqw; border: .25cqw solid hsl(var(--seal)); color: hsl(var(--seal)); font-size: 2cqw; font-weight: 600; animation: seal 6s ease-out infinite; animation-delay: .6s; }
   .sl-match svg { width: 2cqw; height: 2cqw; }
   @media (prefers-reduced-motion: reduce) { .lm-w, .sl-match { animation: none; } }
+  /* Missive preview: attachments added after the email get a pink tick in turn. Pink is the only accent, used only on "added". */
+  /* Shear preview: dashed cut lines draw between the pages. Lime is the only accent, used only on the cuts. */
+  .mock { --ink: 326 62% 40%; --cut: 84 62% 28%; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .mock { --ink: 326 80% 70%; --cut: 84 58% 58%; } }
+  :root[data-theme=dark] .mock { --ink: 326 80% 70%; --cut: 84 58% 58%; }
+  .mv-row { margin: 0; display: flex; align-items: center; gap: 1.1cqw; font-size: 1.9cqw; animation: seal 6s ease-out infinite; animation-delay: var(--d, 0s); }
+  .mv-row svg { width: 1.9cqw; height: 1.9cqw; color: hsl(var(--ink)); flex: none; }
+  .sh-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.4cqw 2.6cqw; padding: 0 1.2cqw; }
+  .sh-pg { position: relative; aspect-ratio: 3 / 4; padding: .9cqw; border: 1px solid #d4d4d8; border-radius: .5cqw; background: #fff; }
+  .sh-pg i { display: block; height: .5cqw; margin-top: .7cqw; border-radius: 1cqw; background: #d4d4d8; }
+  .sh-pg i:first-child { width: 60%; margin-top: 0; background: #a1a1aa; }
+  .sh-b { position: absolute; right: .5cqw; top: .5cqw; min-width: 2.2cqw; border-radius: 9999px; background: #18181b; color: #fff; font-size: 1.3cqw; font-weight: 600; line-height: 2.2cqw; text-align: center; }
+  .sh-pg.cut::before { content: ''; position: absolute; left: -1.5cqw; top: -.7cqw; bottom: -.7cqw; border-left: .3cqw dashed hsl(var(--cut)); transform-origin: 50% 0; animation: shcut 6s ease-out infinite; animation-delay: var(--d, 0s); }
+  @keyframes shcut {
+    0%, 8% { transform: scaleY(0); opacity: 0; }
+    20%, 86% { transform: none; opacity: 1; }
+    96%, 100% { transform: scaleY(0); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .mv-row, .sh-pg.cut::before { animation: none; } }
   /* Hero to left pane: the names in the hero fly (scroll-driven) into the index under the intro. Transform and opacity only. */
   .hero-name, .tool-label { display: inline-block; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
   .hero-name { font-size: clamp(1.75rem, 2.6vw, 2.25rem); }
@@ -263,6 +282,8 @@
           <li><a href="#husk" class="tool-link"><span class="tool-label">Husk</span></a></li>
           <li><a href="#lumen" class="tool-link"><span class="tool-label">Lumen</span></a></li>
           <li><a href="#seal" class="tool-link"><span class="tool-label">Seal</span></a></li>
+          <li><a href="#missive" class="tool-link"><span class="tool-label">Missive</span></a></li>
+          <li><a href="#shear" class="tool-link"><span class="tool-label">Shear</span></a></li>
         </ul>
       </nav>
     </div>
@@ -271,7 +292,7 @@
     <!-- Hero: every tool with a one-line hook. Fills the pane on wide screens, then its names fly into the left-pane index as you scroll. -->
     <section id="hero" aria-label="All tools" class="flex flex-col justify-center">
       <div id="heroBody">
-        <p class="rise text-sm font-medium text-muted-foreground" style="--i:1">Eight tools, one job each</p>
+        <p class="rise text-sm font-medium text-muted-foreground" style="--i:1">Ten tools, one job each</p>
         <div class="rise relative mt-4" style="--i:2">
           <label for="toolSearch" class="sr-only">Search the tools</label>
           <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -289,6 +310,8 @@
           <li class="relative transition-opacity duration-200"><a href="#husk" class="hero-row rise group grid pr-24 items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:7"><span class="hero-name">Husk</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Strip the hidden details before you send.</span></a><a href="husk.html" class="hero-open" aria-label="Open Husk">Open <svg class="hero-open-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li>
           <li class="relative transition-opacity duration-200"><a href="#lumen" class="hero-row rise group grid pr-24 items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:8"><span class="hero-name">Lumen</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Make a scan searchable and see where each word came from.</span></a><a href="lumen.html" class="hero-open" aria-label="Open Lumen">Open <svg class="hero-open-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li>
           <li class="relative transition-opacity duration-200"><a href="#seal" class="hero-row rise group grid pr-24 items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:9"><span class="hero-name">Seal</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Prove a file hasn’t changed since you got it.</span></a><a href="seal.html" class="hero-open" aria-label="Open Seal">Open <svg class="hero-open-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li>
+          <li class="relative transition-opacity duration-200"><a href="#missive" class="hero-row rise group grid pr-24 items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:10"><span class="hero-name">Missive</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Turn an email into a PDF, attachments included.</span></a><a href="missive.html" class="hero-open" aria-label="Open Missive">Open <svg class="hero-open-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li>
+          <li class="relative transition-opacity duration-200"><a href="#shear" class="hero-row rise group grid pr-24 items-baseline gap-x-6 gap-y-1 border-t py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[11rem_1fr]" style="--i:11"><span class="hero-name">Shear</span><span class="text-sm leading-relaxed text-muted-foreground group-hover:text-foreground">Split a PDF, or pull out just the pages you need.</span></a><a href="shear.html" class="hero-open" aria-label="Open Shear">Open <svg class="hero-open-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li>
         </ul>
       </div>
     </section>
@@ -584,6 +607,82 @@
         </a>
       </div>
     </article>
+    <article id="missive" class="rise scroll-mt-6 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm" style="--i:10">
+      <!-- Drawn preview of Missive: the email's facts on the left, the email as a PDF on the right with its attachments marked as added. -->
+      <div class="mock border-b bg-muted" role="img" aria-label="Missive with an email open. The left panel lists 3 attachments, of which 1 PDF and 1 picture will be added. The page on the right is the email as a PDF: a subject, From and Date rows, two lines of message, and the attachments contract.pdf and photo.png marked as added.">
+        <div class="mock-win">
+          <div class="mock-side">
+            <p class="mock-h">Email</p>
+            <div class="mock-chips" style="flex-direction:column;align-items:stretch">
+              <span class="mock-chip">Attachments <b>3</b></span>
+              <span class="mock-chip">PDF added <b>1</b></span>
+              <span class="mock-chip">Pictures added <b>1</b></span>
+            </div>
+            <span class="mock-btn">Convert to PDF</span>
+          </div>
+          <div class="mock-view">
+            <div class="mock-page">
+              <p class="mock-title">Re: Settlement offer</p>
+              <p class="mock-row hk-row"><span class="hk-key">From</span><span>Siti Rahma</span></p>
+              <p class="mock-row hk-row"><span class="hk-key">Date</span><span>Mon, 09 Mar 2026</span></p>
+              <p class="mock-line"></p><p class="mock-line" style="width:82%"></p>
+              <p class="mv-row" style="--d:.2s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>contract.pdf, 3 pages</p>
+              <p class="mv-row" style="--d:.5s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>photo.png</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:justify-between">
+        <div class="max-w-xl">
+          <h2 class="text-lg font-semibold">Missive</h2>
+          <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">Turn an .eml or Outlook .msg email into a PDF you can file. The headers, the message and its pictures stay, with real text you can search, and PDF and picture attachments follow it.</p>
+          <ul class="mt-4 space-y-1.5 text-sm">
+            <li>The header block shows who, when and what, with the sender's own date.</li>
+            <li>Pictures hosted on the web are never loaded, so the sender cannot see you opened it.</li>
+            <li>Re-opens the saved file to check the page count and the text.</li>
+          </ul>
+        </div>
+        <a href="missive.html" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow transition-[background-color,transform] duration-150 ease-out hover:bg-primary/90 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+          Open Missive
+        </a>
+      </div>
+    </article>
+    <article id="shear" class="rise scroll-mt-6 overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm" style="--i:11">
+      <!-- Drawn preview of Shear: the files it will make on the left, the pages with a dashed cut where each new file starts on the right. -->
+      <div class="mock border-b bg-muted" role="img" aria-label="Shear with a 10-page PDF open. The left panel lists three files: pages 1 to 3, pages 4 to 7 and pages 8 to 10. The pages on the right carry numbered badges and a dashed line before pages 4 and 8, where the new files start.">
+        <div class="mock-win">
+          <div class="mock-side">
+            <p class="mock-h">3 files</p>
+            <div class="mock-chips" style="flex-direction:column;align-items:stretch">
+              <span class="mock-chip">1 <i>pages</i> 1-3</span>
+              <span class="mock-chip">2 <i>pages</i> 4-7</span>
+              <span class="mock-chip">3 <i>pages</i> 8-10</span>
+            </div>
+            <span class="mock-btn">Split into 3 files</span>
+          </div>
+          <div class="mock-view">
+            <div class="mock-page">
+              <p class="mock-title">Hearing bundle</p>
+              <div class="sh-grid"><div class="sh-pg"><span class="sh-b">1</span><i></i><i></i><i style="width:80%"></i></div><div class="sh-pg"><span class="sh-b">1</span><i></i><i></i><i style="width:80%"></i></div><div class="sh-pg"><span class="sh-b">1</span><i></i><i></i><i style="width:80%"></i></div><div class="sh-pg cut" style="--d:.2s"><span class="sh-b">2</span><i></i><i></i><i style="width:80%"></i></div><div class="sh-pg"><span class="sh-b">2</span><i></i><i></i><i style="width:80%"></i></div><div class="sh-pg"><span class="sh-b">2</span><i></i><i></i><i style="width:80%"></i></div><div class="sh-pg"><span class="sh-b">2</span><i></i><i></i><i style="width:80%"></i></div><div class="sh-pg cut" style="--d:.5s"><span class="sh-b">3</span><i></i><i></i><i style="width:80%"></i></div><div class="sh-pg"><span class="sh-b">3</span><i></i><i></i><i style="width:80%"></i></div><div class="sh-pg"><span class="sh-b">3</span><i></i><i></i><i style="width:80%"></i></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:justify-between">
+        <div class="max-w-xl">
+          <h2 class="text-lg font-semibold">Shear</h2>
+          <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">Cut a PDF by page range, every few pages or bookmark, or click the pages to keep or drop. Shear marks where every cut falls before it makes a file.</p>
+          <ul class="mt-4 space-y-1.5 text-sm">
+            <li>Takes a Folio bundle apart again, one file per bookmark.</li>
+            <li>Says if a page ended up in no file, or in two.</li>
+            <li>Re-opens every file and compares the text with your original.</li>
+          </ul>
+        </div>
+        <a href="shear.html" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow transition-[background-color,transform] duration-150 ease-out hover:bg-primary/90 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+          Open Shear
+        </a>
+      </div>
+    </article>
     </div>
 
   </main>
@@ -735,6 +834,8 @@
       /* Husk   */ ['husk', 'metadata', 'author', 'hidden', 'hidden data', 'clean', 'scrub', 'strip', 'sanitize', 'sanitise', 'remove metadata', 'comments', 'attachment', 'history', 'leftover', 'before send', 'share safely', 'bersihkan', 'data tersembunyi', 'penulis', 'komentar'],
       /* Lumen  */ ['lumen', 'ocr', 'scan', 'scanned', 'searchable', 'search', 'text layer', 'recognize', 'recognise', 'read text', 'image pdf', 'photo', 'handwriting', 'cari', 'bisa dicari', 'pindai', 'hasil scan', 'teks'],
       /* Seal   */ ['seal', 'hash', 'sha', 'sha256', 'checksum', 'fingerprint', 'integrity', 'verify', 'verification', 'authentic', 'tamper', 'unchanged', 'evidence', 'chain of custody', 'certificate', 'manifest', 'proof', 'bukti', 'keaslian', 'verifikasi', 'sidik jari'],
+      /* Missive */ ['missive', 'email', 'emails', 'e mail', 'mail', 'eml', 'msg', 'outlook', 'gmail', 'message', 'thread', 'inbox', 'save email', 'email to pdf', 'print email', 'attachment', 'attachments', 'correspondence', 'letter', 'surat', 'surel', 'lampiran email', 'simpan email', 'pesan'],
+      /* Shear  */ ['shear', 'split', 'splitting', 'separate', 'divide', 'cut', 'extract', 'extraction', 'pull out', 'take out', 'pages', 'page range', 'remove pages', 'delete pages', 'keep pages', 'select pages', 'unbundle', 'break up', 'pisah', 'pisahkan', 'potong', 'halaman', 'ambil halaman', 'hapus halaman', 'ekstrak'],
     ];
     const STOP = new Set('a an the to of for in on by my me i we you it is are and or with from want need how can do make get out pdf file files document documents that this be please help before after two one some all what who'.split(' '));
     const words = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
@@ -783,7 +884,7 @@
     function search() {
       const q = box.value.trim();
       const ranked = q ? index.map((a, i) => ({ i, s: score(a, q) })).filter(r => r.s >= 1.5).sort((x, y) => y.s - x.s || x.i - y.i) : [];
-      const narrowed = ranked.length > 0;                                               // no match: keep all eight, nothing dimmed
+      const narrowed = ranked.length > 0;                                               // no match: keep all ten, nothing dimmed
       best = narrowed ? ranked[0].i : -1;
       items.forEach((li, i) => {
         const r = ranked.findIndex(x => x.i === i);
@@ -791,7 +892,7 @@
         li.style.opacity = narrowed && r < 0 ? .35 : '';
         dim[i] = narrowed && r < 0;
       });
-      status.textContent = q && !narrowed ? 'No tool for that yet. All eight are shown.' : '';                 // only empty results get a message
+      status.textContent = q && !narrowed ? 'No tool for that yet. All ten are shown.' : '';                 // only empty results get a message
       req();
     }
     box.addEventListener('input', search);

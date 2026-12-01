@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shear: split a PDF or pull out pages, in your browser</title>
+<meta name="description" content="Split a PDF by page ranges, every N pages or bookmarks, or pick pages to keep or remove. Checks every piece against the original. Runs in your browser; your file is never uploaded.">
+<link rel="canonical" href="https://www.ohmy.web.id/shear.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<meta name="application-name" content="Oh my">
+<meta name="apple-mobile-web-app-title" content="Oh my">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<!-- Open Graph: Facebook, LinkedIn, WhatsApp, Slack, Discord, Telegram, iMessage, Pinterest -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oh my">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Shear: split a PDF or pull out pages, in your browser">
+<meta property="og:description" content="Split a PDF by page ranges, every N pages or bookmarks, or pick pages to keep or remove. Checks every piece against the original. Runs in your browser; your file is never uploaded.">
+<meta property="og:url" content="https://www.ohmy.web.id/shear.html">
+<meta property="og:image" content="https://www.ohmy.web.id/assets/og-shear.png">
+<meta property="og:image:secure_url" content="https://www.ohmy.web.id/assets/og-shear.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Shear: split a PDF or pull out pages, in your browser. Runs in your browser.">
+<!-- Twitter / X -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Shear: split a PDF or pull out pages, in your browser">
+<meta name="twitter:description" content="Split a PDF by page ranges, every N pages or bookmarks, or pick pages to keep or remove. Checks every piece against the original. Runs in your browser; your file is never uploaded.">
+<meta name="twitter:image" content="https://www.ohmy.web.id/assets/og-shear.png">
+<meta name="twitter:image:alt" content="Shear: split a PDF or pull out pages, in your browser. Runs in your browser.">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Shear",
+  "url": "https://www.ohmy.web.id/shear.html",
+  "description": "Split a PDF by page ranges, every N pages or bookmarks, or pick pages to keep or remove. Checks every piece against the original. Runs in your browser; your file is never uploaded.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any (web browser)",
+  "browserRequirements": "Requires JavaScript",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Oh my",
+    "url": "https://www.ohmy.web.id/"
+  }
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap">
+<script src="config.js"></script>
+<script>
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['var(--font-brand)'], mono: ['var(--font-brand)'] },
+        colors: {
+          border: 'hsl(var(--border))', input: 'hsl(var(--input))', ring: 'hsl(var(--ring))',
+          background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
+          primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
+          muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
+          accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
+        },
+        borderColor: { DEFAULT: 'hsl(var(--border))' },
+        borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
+      },
+    },
+  };
+</script>
+<link rel="stylesheet" href="open.css">
+<style>
+  :root {
+    --background: 0 0% 100%; --foreground: 240 10% 3.9%;
+    --primary: 240 5.9% 10%; --primary-foreground: 0 0% 98%;
+    --muted: 240 4.8% 95.9%; --muted-foreground: 240 3.8% 46.1%;
+    --accent: 240 4.8% 95.9%; --accent-foreground: 240 5.9% 10%;
+    --border: 240 5.9% 90%; --input: 240 5.9% 90%; --ring: 240 5.9% 10%;
+    --radius: 0.5rem;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    /* The one accent. See DESIGN.md. */
+    --cut: 84 62% 28%;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) {
+      --background: 240 10% 3.9%; --foreground: 0 0% 98%;
+      --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+      --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%;
+      --accent: 240 3.7% 15.9%; --accent-foreground: 0 0% 98%;
+      --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+      --cut: 84 58% 58%;
+    }
+    :root:not([data-theme=light]) .icon-moon { display: none; }
+    :root:not([data-theme=light]) .icon-sun { display: block; }
+  }
+  :root[data-theme=dark] {
+    --background: 240 10% 3.9%; --foreground: 0 0% 98%;
+    --primary: 0 0% 98%; --primary-foreground: 240 5.9% 10%;
+    --muted: 240 3.7% 15.9%; --muted-foreground: 240 5% 64.9%;
+    --accent: 240 3.7% 15.9%; --accent-foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%; --input: 240 3.7% 15.9%; --ring: 240 4.9% 83.9%;
+    --cut: 84 58% 58%;
+  }
+  :root[data-theme=dark] .icon-moon { display: none; }
+  :root[data-theme=dark] .icon-sun { display: block; }
+  .icon-sun { display: none; }
+  html { color-scheme: light dark; }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark] { color-scheme: dark; }
+  .brand { font-family: "Instrument Serif", Georgia, serif; font-style: italic; letter-spacing: -.01em; }
+  .cut-c { color: hsl(var(--cut)); }
+
+  /* Segmented choice: one highlight slides between the options (same as Folio and Penned) */
+  .seg { --i: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 4px; padding: 4px; border-radius: .5rem; background: hsl(var(--muted)); }
+  .seg-pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n)); border-radius: calc(var(--radius) - 2px);
+              background: hsl(var(--background)); box-shadow: 0 1px 2px rgba(0,0,0,.08); transform: translateX(calc(var(--i) * (100% + 4px))); transition: transform .2s var(--ease-out); }
+  /* Reveal: a switch opens its fields by growing from zero height while they fade and slide in; closing is quicker. */
+  .reveal { display: grid; grid-template-rows: 0fr; visibility: hidden; margin-inline: -4px; transition: grid-template-rows .2s ease-in, visibility 0s linear .2s; }
+  .reveal[data-open=true] { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .25s ease-out, visibility 0s; }
+  .reveal-inner { min-height: 0; overflow: hidden; }
+  .reveal-body { padding: var(--pt, 4px) 4px 4px; opacity: 0; transform: translateY(-8px); transition: opacity .15s ease-in, transform .2s ease-in; }
+  .reveal[data-open=true] .reveal-body { opacity: 1; transform: none; transition: opacity .25s ease-out .05s, transform .25s ease-out; }
+  #drop { border-color: hsl(var(--muted-foreground) / .45); }
+  #drop.over { border-color: hsl(var(--primary)); background: hsl(var(--accent)); }
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details[open] > summary .chev { transform: rotate(180deg); }
+  /* Progress: scaleX, not width, so it stays on the compositor. */
+  .prog { height: 6px; overflow: hidden; border-radius: 9999px; background: hsl(var(--muted)); }
+  .prog > i { display: block; height: 100%; width: 100%; background: hsl(var(--primary)); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform .25s var(--ease-out); }
+  /* A new card or row rises in once. Rows that were already there are not animated again when the list re-renders. */
+  @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+  .enter { animation: enter .26s var(--ease-out) backwards; animation-delay: calc(var(--n, 0) * 45ms); }
+  .leaving { opacity: 0; transform: translateY(-4px); transition: opacity .15s ease-out, transform .15s ease-out; pointer-events: none; }
+  /* The result tick draws itself once. */
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .tick path { stroke-dasharray: 26; stroke-dashoffset: 26; animation: draw .32s .08s var(--ease-out) forwards; }
+  @keyframes pop { from { opacity: 0; transform: scale(.9); } }
+  .pop { animation: pop .22s var(--ease-out) backwards; }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal, .seg-pill { transition: none !important; }
+    .reveal-body { transform: none !important; transition: opacity .12s !important; }
+    .prog > i { transition: none; }
+    .enter, .pop { animation: fade .15s ease-out backwards; animation-delay: 0s; }
+    .leaving { transform: none; }
+    @keyframes fade { from { opacity: 0; } }
+    .tick path { stroke-dashoffset: 0; animation: none; }
+  }
+  /* Page grid: a thumbnail per page. Pages fade in as they render; cut marks, badges and the selection ring only use transform and opacity. */
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 16px 16px; padding: 10px 22px 14px; }
+  .thumb { position: relative; display: block; border-radius: 6px; outline: none; }
+  .thumb-page { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 4px; border: 1px solid hsl(var(--border)); background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .06); transition: opacity .18s var(--ease-out); }
+  .thumb canvas { display: block; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .2s ease-out; }
+  .thumb canvas.ready { opacity: 1; }
+  .thumb-no { display: block; margin-top: 4px; text-align: center; font-size: 11px; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
+  .thumb[data-out=true] .thumb-page { opacity: .35; }
+  .thumb-part { position: absolute; right: 4px; top: 4px; min-width: 18px; padding: 0 5px; border-radius: 9999px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 10px; font-weight: 600; line-height: 18px; text-align: center; opacity: 0; transform: scale(.85); transition: opacity .15s ease-out, transform .15s var(--ease-out); }
+  .thumb[data-part] .thumb-part { opacity: 1; transform: none; }
+  .thumb-cut { position: absolute; left: -9px; top: -2px; bottom: 16px; width: 0; border-left: 2px dashed hsl(var(--cut)); transform-origin: 50% 0; transform: scaleY(0); opacity: 0; transition: transform .22s var(--ease-out), opacity .12s ease-out; pointer-events: none; }
+  .thumb[data-cut=true] .thumb-cut { transform: none; opacity: 1; }
+  .thumb-cut svg { position: absolute; left: -9px; top: -3px; color: hsl(var(--cut)); background: hsl(var(--background)); border-radius: 9999px; padding: 1px; }
+  .thumb-ring { position: absolute; inset: -3px -3px 13px; border-radius: 7px; border: 2px solid hsl(var(--primary)); opacity: 0; transform: scale(.97); transition: opacity .12s ease-out, transform .15s var(--ease-out); pointer-events: none; }
+  .thumb[aria-checked=true] .thumb-ring { opacity: 1; transform: none; }
+  .thumb-mark { position: absolute; left: 5px; top: 5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 9999px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); opacity: 0; transform: scale(.7); transition: opacity .12s ease-out, transform .15s var(--ease-out); }
+  .thumb[aria-checked=true] .thumb-mark { opacity: 1; transform: none; }
+  .thumb[role=checkbox] { cursor: pointer; }
+  .thumb[role=checkbox]:focus-visible .thumb-page { box-shadow: 0 0 0 2px hsl(var(--ring)); }
+  @media (hover: hover) and (pointer: fine) { .thumb[role=checkbox]:hover .thumb-page { border-color: hsl(var(--muted-foreground) / .6); } }
+  @media (prefers-reduced-motion: reduce) { .thumb-cut, .thumb-part, .thumb-ring, .thumb-mark, .thumb canvas, .thumb-page { transition: none; } .thumb-cut { transform: none; } }
+  .part-row .no { display: inline-grid; place-items: center; height: 22px; min-width: 22px; padding: 0 6px; border-radius: 9999px; background: hsl(var(--muted)); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cut-c { color: hsl(var(--cut)); }
+  .thumb.enter { animation-delay: calc(var(--n, 0) * 24ms); }
+
+</style>
+<style type="text/tailwindcss">
+  @layer components {
+    .btn { @apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50; }
+    .btn-primary { @apply bg-primary text-primary-foreground shadow hover:bg-primary/90; }
+    .btn-outline { @apply border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground; }
+    .btn-icon { @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-[background-color,transform] duration-150 ease-out hover:bg-accent active:scale-[0.92] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30; }
+    .h { @apply text-sm font-medium text-foreground; }
+    .input { @apply h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring; }
+  }
+</style>
+</head>
+<body class="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased">
+
+<header class="flex h-14 items-center justify-between gap-3 border-b px-4">
+  <a href="index.html" class="flex items-center gap-2" aria-label="Shear home">
+    <div class="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>
+    </div>
+    <span class="brand whitespace-nowrap text-2xl leading-none">Shear</span>
+    <span class="ml-1 hidden text-xs text-muted-foreground sm:inline">Split and extract PDF pages</span>
+  </a>
+  <div class="flex items-center gap-2">
+    <span class="hidden items-center gap-1.5 text-xs text-muted-foreground md:inline-flex">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+      Your files never leave this browser
+    </span>
+    <button id="themeBtn" type="button" class="btn-icon" aria-label="Toggle light or dark mode" title="Toggle light or dark mode">
+      <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="mx-auto grid w-full max-w-6xl flex-1 content-start gap-10 px-4 py-8 lg:grid-cols-12 lg:gap-12 lg:py-12">
+
+  <section class="min-w-0 space-y-6 lg:col-span-5" aria-label="PDF splitter">
+    <div>
+      <h1 class="text-balance text-3xl font-semibold leading-tight tracking-tight">Cut a PDF into the pieces you need.</h1>
+      <p class="mt-3 text-sm leading-relaxed text-muted-foreground">Split by page range, every few pages or bookmark, or pick the pages to keep or drop. Shear shows where each cut falls before it makes anything.</p>
+    </div>
+
+    <button id="drop" type="button" class="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-10 text-center transition-colors duration-150 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+      <span id="dropTitle" class="text-sm font-medium">Drop a PDF here, or click to choose</span>
+      <span class="text-xs text-muted-foreground">Up to about 100 MB. It stays on your device.</span>
+    </button>
+    <input type="file" id="fileInput" accept="application/pdf" class="sr-only">
+
+    <p id="err" class="hidden rounded-md border bg-muted p-3 text-sm" role="alert"></p>
+
+    <!-- After a file is open -->
+    <div id="loaded" class="hidden space-y-5">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p id="fileName" class="truncate text-sm font-medium"></p>
+          <p id="fileMeta" class="text-xs text-muted-foreground"></p>
+        </div>
+        <button id="otherBtn" type="button" class="btn btn-outline h-8 shrink-0 px-2.5 text-xs">Choose another</button>
+      </div>
+
+      <div class="space-y-3 rounded-xl border p-4">
+        <span id="modeLabel" class="h">How to cut</span>
+        <div id="mode" role="radiogroup" aria-labelledby="modeLabel" class="seg w-full" style="--n:4"><span class="seg-pill" aria-hidden="true"></span><button type="button" role="radio" data-value="ranges" aria-checked="true" tabindex="0" class="relative z-10 inline-flex h-8 items-center justify-center rounded-md px-1 text-sm font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground">Ranges</button><button type="button" role="radio" data-value="every" aria-checked="false" tabindex="-1" class="relative z-10 inline-flex h-8 items-center justify-center rounded-md px-1 text-sm font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground">Every N</button><button type="button" role="radio" data-value="marks" aria-checked="false" tabindex="-1" class="relative z-10 inline-flex h-8 items-center justify-center rounded-md px-1 text-sm font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground">Bookmarks</button><button type="button" role="radio" data-value="pick" aria-checked="false" tabindex="-1" class="relative z-10 inline-flex h-8 items-center justify-center rounded-md px-1 text-sm font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground">Pick</button></div>
+
+        <!-- Ranges -->
+        <div id="p-ranges" class="space-y-2">
+          <label for="rangeText" class="text-[13px] font-medium leading-none text-muted-foreground">Page ranges, one file each</label>
+          <input id="rangeText" type="text" autocomplete="off" spellcheck="false" placeholder="1-3, 4-7, 10" aria-describedby="rangeHint" class="input">
+          <p id="rangeHint" class="text-xs leading-relaxed text-muted-foreground">Separate ranges with commas. <span class="whitespace-nowrap">"5-"</span> means page 5 to the end.</p>
+        </div>
+
+        <!-- Every N -->
+        <div id="p-every" class="hidden space-y-2">
+          <div class="flex items-center justify-between gap-4">
+            <label for="nEvery" class="text-[13px] font-medium leading-none text-muted-foreground">Pages per file</label>
+            <div class="flex h-8 items-center rounded-md border border-input shadow-sm focus-within:ring-1 focus-within:ring-ring">
+              <button id="nEveryDec" type="button" aria-label="Fewer pages per file" class="grid h-full w-8 place-items-center rounded-l-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+              <input id="nEvery" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="5" class="h-full w-20 border-x border-input bg-transparent text-center text-sm tabular-nums focus:outline-none">
+              <button id="nEveryInc" type="button" aria-label="More pages per file" class="grid h-full w-8 place-items-center rounded-r-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+            </div>
+          </div>
+          <p class="text-xs leading-relaxed text-muted-foreground">The last file holds whatever is left over.</p>
+        </div>
+
+        <!-- Bookmarks -->
+        <div id="p-marks" class="hidden space-y-2">
+          <p id="marksInfo" class="text-sm leading-relaxed text-muted-foreground"></p>
+        </div>
+
+        <!-- Pick -->
+        <div id="p-pick" class="hidden space-y-3">
+          <div class="flex items-center justify-between gap-4">
+            <span id="keepLabel" class="text-[13px] font-medium leading-none text-muted-foreground">The pages you click</span>
+            <div id="keep" role="radiogroup" aria-labelledby="keepLabel" class="seg w-48" style="--n:2"><span class="seg-pill" aria-hidden="true"></span><button type="button" role="radio" data-value="keep" aria-checked="true" tabindex="0" class="relative z-10 inline-flex h-8 items-center justify-center rounded-md px-1 text-sm font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground">Keep</button><button type="button" role="radio" data-value="drop" aria-checked="false" tabindex="-1" class="relative z-10 inline-flex h-8 items-center justify-center rounded-md px-1 text-sm font-medium text-muted-foreground transition duration-150 ease-out active:scale-[.96] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-[checked=true]:text-foreground">Remove</button></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="selAll" type="button" class="btn btn-outline h-8 px-2.5 text-xs">Select all</button>
+            <button id="selNone" type="button" class="btn btn-outline h-8 px-2.5 text-xs">Clear</button>
+            <button id="selInv" type="button" class="btn btn-outline h-8 px-2.5 text-xs">Invert</button>
+            <button id="selOdd" type="button" class="btn btn-outline h-8 px-2.5 text-xs">Odd</button>
+            <button id="selEven" type="button" class="btn btn-outline h-8 px-2.5 text-xs">Even</button>
+          </div>
+          <p class="text-xs leading-relaxed text-muted-foreground">Click pages on the right. Shift-click picks a run. The result is one file.</p>
+        </div>
+      </div>
+
+      <!-- The plan -->
+      <div class="space-y-2">
+        <p id="planHead" class="h" aria-live="polite"></p>
+        <p id="planNote" class="text-xs leading-relaxed text-muted-foreground empty:hidden" role="status"></p>
+        <ul id="plan" class="space-y-2"></ul>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="goBtn" type="button" class="btn btn-primary h-10 px-5">Split &amp; download</button>
+        <p id="summary" class="text-sm text-muted-foreground" aria-live="polite"></p>
+      </div>
+      <div id="progWrap" class="hidden space-y-1.5"><div class="prog"><i></i></div><p id="progText" class="text-xs text-muted-foreground"></p></div>
+    </div>
+
+    <!-- Result -->
+    <section id="result" class="hidden space-y-4 rounded-xl border p-4" aria-live="polite" aria-label="Result">
+      <div>
+        <p id="resTitle" class="flex items-center gap-2 text-base font-semibold"></p>
+        <p id="resMeta" class="mt-0.5 text-xs text-muted-foreground"></p>
+      </div>
+      <ul id="resChecks" class="space-y-1.5 text-sm"></ul>
+      <details id="resFiles" class="hidden">
+        <summary class="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"><svg class="chev shrink-0 transition-transform duration-150" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span id="resFilesLabel">Each file</span></summary>
+        <ul id="resList" class="mt-3 space-y-1.5"></ul>
+      </details>
+      <div class="flex flex-wrap gap-2">
+        <button id="dlBtn" type="button" class="btn btn-primary">Download again</button>
+        <button id="againBtn" type="button" class="btn btn-outline">Cut differently</button>
+      </div>
+    </section>
+  </section>
+
+  <aside class="min-w-0 lg:sticky lg:top-6 lg:col-span-7 lg:self-start lg:pt-1.5" aria-label="Pages and notes">
+    <!-- Before a file is open -->
+    <div id="about" class="space-y-3">
+      <p class="h">Four ways to cut</p>
+      <p class="text-sm leading-relaxed text-muted-foreground">Open a PDF and its pages appear here, with a dashed line wherever a new file will start.</p>
+      <details class="rounded-lg border p-3" open>
+        <summary class="flex items-center justify-between gap-2 text-sm font-medium">The four modes
+          <svg class="chev shrink-0 transition-transform duration-150" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <ul class="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
+          <li><span class="text-foreground">Ranges.</span> Type <span class="whitespace-nowrap">1-3, 4-7, 10</span> and get three files. Ranges can overlap, and pages you leave out go in no file.</li>
+          <li><span class="text-foreground">Every N.</span> Cut every 5 pages, or every page. Handy for a scanned stack of single documents.</li>
+          <li><span class="text-foreground">Bookmarks.</span> One file per top-level bookmark, named after it. This takes a bundle from <a href="folio.html" class="underline underline-offset-2 hover:text-foreground">Folio</a> apart again.</li>
+          <li><span class="text-foreground">Pick.</span> Click the pages to keep, or the pages to drop, and get one file.</li>
+        </ul>
+      </details>
+      <details class="rounded-lg border p-3">
+        <summary class="flex items-center justify-between gap-2 text-sm font-medium">What each file carries
+          <svg class="chev shrink-0 transition-transform duration-150" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <ul class="mt-3 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-muted-foreground">
+          <li>The pages exactly as they are, with their text, images, links to the web and annotations.</li>
+          <li>Links that jumped to another page of the original are removed, because that page is no longer there.</li>
+          <li>No bookmarks, no form fields to fill in and no document properties. Filled-in values still show. The new file is titled with its own name.</li>
+          <li>Digital signatures stop validating, because the pages are copied into a new file.</li>
+        </ul>
+      </details>
+      <details class="rounded-lg border p-3">
+        <summary class="flex items-center justify-between gap-2 text-sm font-medium">How Shear checks its work
+          <svg class="chev shrink-0 transition-transform duration-150" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <ul class="mt-3 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-muted-foreground">
+          <li>Every file is opened again after it is made, and its page count must match the plan.</li>
+          <li>The first page of the first and last file must hold the same text as in your original.</li>
+          <li>It tells you if any page of the original ended up in no file, or in more than one.</li>
+        </ul>
+      </details>
+    </div>
+
+    <!-- After: the pages -->
+    <div id="pagesWrap" class="hidden space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p id="pagesHead" class="h"></p>
+        <p id="legend" class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+          <svg class="cut-c" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>
+          <span id="legendText">A dashed line marks where a new file starts</span>
+        </p>
+      </div>
+      <ul id="thumbs" class="thumbs lg:max-h-[calc(100vh-8.5rem)] lg:overflow-y-auto lg:overscroll-contain" role="group" aria-label="Pages of the PDF"></ul>
+    </div>
+  </aside>
+</main>
+
+<footer class="border-t py-4 text-xs text-muted-foreground">
+  <p class="mx-auto max-w-6xl px-4 leading-relaxed">Shear runs entirely in your browser. Your PDF is never sent anywhere.</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+<script src="support.js"></script>
+<script src="shear.js"></script>
+</body>
+</html>

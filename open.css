@@ -1,0 +1,16 @@
+/* Page-open motion for the tool pages. transform and opacity only.
+   `backwards` fill: nothing is left applied afterwards, so no stray stacking context. */
+@keyframes open-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes open-fade { from { opacity: 0; } }
+
+/* Form-style pages (Amber, Folio, Husk, Seal): the two columns rise in, 60ms apart. Header stays put. */
+body > main > * { animation: open-rise .35s cubic-bezier(.22, 1, .36, 1) backwards; }
+body > main > :nth-child(2) { animation-delay: 60ms; }
+
+/* App-shell pages (Penned, Sable, Lumen, Vigil): the workspace only fades. A transform on a scroll
+   container or canvas would cost more than it shows. */
+main[id] { animation: open-fade .2s ease-out backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  body > main > * { animation-name: open-fade; animation-duration: .2s; animation-delay: 0s !important; }
+}

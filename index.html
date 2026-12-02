@@ -861,24 +861,33 @@
     const box = document.getElementById('toolSearch'), status = document.getElementById('toolStatus');
     const items = [...hero.querySelectorAll('li')];
     let best = -1;
+    const moves = [];
     function search() {
       const q = box.value.trim();
       const ranked = q ? index.map((a, i) => ({ i, s: score(a, q) })).filter(r => r.s >= 1.5).sort((x, y) => y.s - x.s || x.i - y.i) : [];
       const narrowed = ranked.length > 0;                                               // no match: keep all ten, nothing dimmed
       best = narrowed ? ranked[0].i : -1;
+      const firstTop = items.map(li => li.getBoundingClientRect().top);                 // where each row is now, including mid-flight, so a new keystroke retargets instead of restarting
+      moves.forEach(m => m && m.cancel());
       items.forEach((li, i) => {
         const r = ranked.findIndex(x => x.i === i);
         li.style.order = narrowed ? (r >= 0 ? r : 10 + i) : '';
         li.style.opacity = narrowed && r < 0 ? .35 : '';
         dim[i] = narrowed && r < 0;
       });
+      if (!still.matches) items.forEach((li, i) => {                                    // FLIP: rows slide from their old slot to the new one (transform only; frame() tracks the names while this runs)
+        const dy = firstTop[i] - li.getBoundingClientRect().top;
+        moves[i] = Math.abs(dy) > 1 ? li.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }) : null;
+      });
       status.textContent = q && !narrowed ? 'No tool for that yet. All ten are shown.' : '';                 // only empty results get a message
       req();
     }
-    box.addEventListener('input', search);
+    let debounce = 0;
+    box.addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(search, 200); });   // wait for a pause in typing before reordering
     box.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { clearTimeout(debounce); search(); }                      // Enter uses the text as typed, not the last settled search
       if (e.key === 'Enter' && best >= 0) { e.preventDefault(); go(panels[best]); }
-      else if (e.key === 'Escape' && box.value) { box.value = ''; search(); }
+      else if (e.key === 'Escape' && box.value) { clearTimeout(debounce); box.value = ''; search(); }
     });
     addEventListener('keydown', e => {                                                  // "/" jumps back to the search from anywhere
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;

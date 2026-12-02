@@ -48,27 +48,6 @@
   // Hero names fly into the left pane (wide screens, motion allowed). Set before first paint so nothing flashes.
   if (matchMedia('(min-width: 1024px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('fly');
 </script>
-<script src="https://cdn.tailwindcss.com/3.4.16"></script>
-<script>
-  // Same shadcn zinc tokens as the apps (see DESIGN.md)
-  tailwind.config = {
-    theme: {
-      extend: {
-        fontFamily: { sans: ['var(--font-brand)'], mono: ['var(--font-brand)'] },
-        colors: {
-          border: 'hsl(var(--border))', ring: 'hsl(var(--ring))',
-          background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
-          primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
-          muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
-          accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
-          card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' },
-        },
-        borderColor: { DEFAULT: 'hsl(var(--border))' },
-        borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)' },
-      },
-    },
-  };
-</script>
 <style>
   :root {
     --background: 0 0% 100%; --foreground: 240 10% 3.9%;
@@ -244,6 +223,7 @@
     .demo { display: none; }
   }
 </style>
+<link rel="stylesheet" href="tw-index.css">
 </head>
 <body class="bg-background font-sans text-foreground antialiased">
 

@@ -58,29 +58,6 @@
 <script>
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
 </script>
-<script src="https://cdn.tailwindcss.com/3.4.16"></script>
-<script>
-  // shadcn/ui tokens (zinc)
-  tailwind.config = {
-    theme: {
-      extend: {
-        // One UI font. `mono` is aliased to it too: Tailwind's reset gives <kbd>/<code> a monospace stack, which made the shortcut keys the odd one out.
-        fontFamily: { sans: ['var(--font-brand)'], mono: ['var(--font-brand)'] },
-        colors: {
-          border: 'hsl(var(--border))', input: 'hsl(var(--input))', ring: 'hsl(var(--ring))',
-          background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
-          primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
-          secondary: { DEFAULT: 'hsl(var(--secondary))', foreground: 'hsl(var(--secondary-foreground))' },
-          muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
-          accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
-          card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' },
-        },
-        borderColor: { DEFAULT: 'hsl(var(--border))' },
-        borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
-      },
-    },
-  };
-</script>
 <link rel="stylesheet" href="open.css">
 <style>
   :root {
@@ -247,6 +224,7 @@
   .ctl-size { position:absolute; z-index:5; width:10px; height:10px; background:#fff; border:1.5px solid var(--hl-accent);
               border-radius:2px; cursor:nwse-resize; touch-action:none; }
 </style>
+<link rel="stylesheet" href="tw-penned.css">
 </head>
 <body class="bg-background font-sans text-foreground antialiased">
 <h1 class="sr-only">Penned: fill in and sign any PDF in your browser</h1>

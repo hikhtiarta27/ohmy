@@ -59,25 +59,6 @@
 <script>
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
 </script>
-<script src="https://cdn.tailwindcss.com/3.4.16"></script>
-<script>
-  tailwind.config = {
-    theme: {
-      extend: {
-        fontFamily: { sans: ['var(--font-brand)'], mono: ['var(--font-brand)'] },
-        colors: {
-          border: 'hsl(var(--border))', input: 'hsl(var(--input))', ring: 'hsl(var(--ring))',
-          background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',
-          primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
-          muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
-          accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
-        },
-        borderColor: { DEFAULT: 'hsl(var(--border))' },
-        borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
-      },
-    },
-  };
-</script>
 <link rel="stylesheet" href="open.css">
 <style>
   :root {
@@ -149,14 +130,7 @@
   @media (min-width: 768px) { #sidebar[data-open=false] { width: 0 !important; max-height: none !important; } }
   @media (prefers-reduced-motion: reduce) { #sidebar { transition: none !important; } }
 </style>
-<style type="text/tailwindcss">
-  @layer components {
-    .btn { @apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50; }
-    .btn-primary { @apply bg-primary text-primary-foreground shadow hover:bg-primary/90; }
-    .btn-outline { @apply border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground; }
-    .btn-icon { @apply inline-flex h-8 w-8 items-center justify-center rounded-md transition-[background-color,transform] duration-150 ease-out hover:bg-accent active:scale-[0.92] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40 disabled:pointer-events-none; }
-  }
-</style>
+<link rel="stylesheet" href="tw-sable.css">
 </head>
 <body class="h-screen overflow-hidden bg-background font-sans text-foreground antialiased">
 <h1 class="sr-only">Sable: redact PDFs and remove personal data</h1>
